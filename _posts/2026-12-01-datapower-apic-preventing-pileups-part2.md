@@ -103,6 +103,7 @@ When concurrent in-flight requests to that backend hit 50, DataPower rejects sub
 - Raising frontside or backend timeouts increases the potential memory footprint per transaction during an incident. Always tune downward to fail fast, not upward to mask backend delays.
 - Concurrency limits require shared state across the gateway peering group. Keep your gateway peering configuration tuned and healthy.
 - If backends stream large payloads with chunked transfer encoding, combine strict invoke timeouts with response payload size limits to cap buffer consumption.
+- If you call local sidecars or services over `localhost`/`127.0.0.1`, remember that disabling persistence forces a new TCP handshake on every call and can quickly cause ephemeral port exhaustion under heavy transaction volume. Unless a one-in-a-million race failure is catastrophic for your service, keep persistence enabled.
 
 ## Summary
 
