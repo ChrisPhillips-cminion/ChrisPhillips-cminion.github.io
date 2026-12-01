@@ -4,7 +4,7 @@ date: 2026-12-01 15:00:00
 categories: APIConnect
 title: "Whose 120 seconds was that? DataPower invoke timeouts in API Connect"
 author: ["ChrisPhillips"]
-description: "You set a 120-second timeout on your API Connect invoke policy, but analytics shows successful calls taking four minutes. What the invoke timeout actually measures, why trickling payloads bypass it, and how slow backends bring down a gateway."
+description: "You set a 120-second timeout on your API Connect invoke policy, but analytics shows successful calls taking four minutes. What the invoke timeout actually measures, why trickling payloads bypass it, and how slow backends cause gateway memory pressure."
 tags: [APIConnect, DataPower, Timeout, Invoke, Performance, Gateway]
 draft: true
 ---
@@ -13,7 +13,7 @@ You open your API Connect analytics dashboard and spot a transaction that took 2
 
 <!--more-->
 
-It is a common question, and it usually comes up after a production gateway runs out of memory because a slow backend backed up hundreds of concurrent requests.
+It is a common question, and it usually comes up after a production gateway experiences memory pressure because a slow backend held open hundreds of concurrent requests.
 
 The answer comes down to what that 120-second setting actually measures — and what it ignores.
 
@@ -85,7 +85,7 @@ If your application can tolerate (or retry) a one-in-a-million race failure, fee
 
 Disabling persistence on localhost has its own trade-off: under high request volume, creating a new TCP connection for every request can lead to ephemeral port exhaustion on the loopback interface as sockets accumulate in `TIME_WAIT`.
 
-## Why slow backends cause gateway crashes
+## How slow backends cause gateway memory pressure
 
 Teams often configure a 120-second timeout thinking: *"If a backend is struggling, the gateway will cut it off after 2 minutes to protect itself."*
 
@@ -103,13 +103,13 @@ The slow backend was not cut off; instead, transactions stayed open on the gatew
 
 ## How to protect the gateway
 
-To prevent slow backends from stacking up and taking down your DataPower pods, apply three controls:
+To prevent slow backends from holding open connections and exhausting gateway memory, apply three controls:
 
 ### 1. Reduce invoke timeouts to fail fast
 Set the invoke timeout to match your actual service-level expectation. If a backend normally responds in 200ms and should never take more than 5 seconds, do not leave the timeout at 60s or 120s. Set it to 5 seconds. Failing fast with an error protects the gateway and informs the client immediately.
 
 ### 2. Set frontside client timeouts
-Align your client-facing timeouts with your backend SLAs. If your ingress controller or load balancer cuts connections at 60 seconds, an invoke timeout of 120 seconds on DataPower is wasted time — the client has already disconnected.
+Align your client-facing timeouts with your backend SLAs. If your ingress controller or load balancer cuts connections at 60 seconds, an invoke timeout of 120 seconds on DataPower means the gateway continues processing after the client has disconnected.
 
 ### 3. Use gateway extensions for backend pooling limits
 If you need hard caps on backend persistent connection lifetimes, connection limits, or socket idle timers beyond what the API Connect assembly UI exposes, configure backend connection properties or User Agent settings via a gateway extension (`gwd_extension`). IBM has a full configuration example and walkthrough in [Creating a gateway extension to tune timeout settings for API Gateway](https://www.ibm.com/support/pages/ibm-api-connect-configuration-example-creating-gateway-extension-tune-timeout-settings-api-gateway).
