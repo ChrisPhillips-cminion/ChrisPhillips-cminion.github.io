@@ -72,13 +72,15 @@ If the backend sends the HTTP response status line and headers at second 118, th
 
 ## The trickle problem: why slow payloads bypass the timeout
 
-What happens when the backend starts sending the payload?
+For the invoke timeout to trigger, there must be **zero trickle**.
 
-If the backend returns `Transfer-Encoding: chunked` and trickles payload bytes across the wire — 1 KB every 10 seconds — DataPower is actively receiving application data. The socket is not idle. Because data packets are actively arriving, the socket inactivity timer resets with each chunk.
+Here is how DataPower separates transport signals from application data:
 
-A backend can take four minutes to deliver a 50 KB payload without ever triggering the 120-second invoke timeout, provided no single gap between received chunks exceeds the idle timeout.
+- **TCP Keep-Alive will not prevent a timeout.** TCP keep-alives operate at layer 4 (empty ACK probes). They maintain the TCP connection in the network stack, but they do not satisfy DataPower's application-level read timer. If a backend sends TCP keep-alives while stalling on the HTTP response, the invoke timeout still triggers and fires an HTTP 500 error path.
+- **HTTP keep-alive does not trickle.** HTTP keep-alive (`Connection: keep-alive`) is socket persistence between requests. During an active request, the connection is either waiting for bytes or receiving bytes.
+- **Payload trickling resets the clock.** If the backend sends HTTP headers and then trickles payload bytes across the wire — for example, using `Transfer-Encoding: chunked` and sending a few bytes every ten seconds — DataPower is actively reading application data. Because bytes are arriving, the socket is never considered idle.
 
-TCP keep-alives operate at layer 4 and do not count as application data in the payload stream. But any trickled response bytes at the HTTP layer keep the read operation alive.
+A backend can take four minutes to deliver a 50 KB payload without ever triggering a 120-second invoke timeout, as long as no individual gap between arriving chunks exceeds the inactivity timer.
 
 ## Persistent connections and connection pooling
 
@@ -120,7 +122,7 @@ Set the invoke timeout to match your actual service-level expectation. If a back
 Align your client-facing timeouts with your backend SLAs. If your ingress controller or load balancer cuts connections at 60 seconds, an invoke timeout of 120 seconds on DataPower is wasted time — the client has already disconnected.
 
 ### 3. Use gateway extensions for backend pooling limits
-If you need hard caps on backend persistent connection lifetimes, connection limits, or socket idle timers beyond what the API Connect assembly UI exposes, configure backend connection properties or User Agent settings via a gateway extension (`gwd_extension`).
+If you need hard caps on backend persistent connection lifetimes, connection limits, or socket idle timers beyond what the API Connect assembly UI exposes, configure backend connection properties or User Agent settings via a gateway extension (`gwd_extension`). IBM has a full configuration example and walkthrough in [Creating a gateway extension to tune timeout settings for API Gateway](https://www.ibm.com/support/pages/ibm-api-connect-configuration-example-creating-gateway-extension-tune-timeout-settings-api-gateway).
 
 ## Limitations and Notes
 
