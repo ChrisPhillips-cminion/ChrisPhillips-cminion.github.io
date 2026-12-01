@@ -77,6 +77,14 @@ Managing persistent connections involves three distinct constraints:
 
 Most backend HTTP servers enforce their own keep-alive timeouts and maximum request counts. On the gateway side, `persistent-connection on` means DataPower maintains that socket pool until the server closes it or the idle timeout expires.
 
+### Persistence over localhost and port exhaustion
+
+There is an old DataPower guideline that recommended disabling persistence for loopback connections (`127.0.0.1` or `localhost`). That advice stemmed from an edge-case race condition where both sides close the socket simultaneously, producing an occasional failure rate of roughly one in a million transactions.
+
+If your application can tolerate (or retry) a one-in-a-million race failure, feel free to use persistence over localhost.
+
+Disabling persistence on localhost introduces a far more dangerous operational risk: under heavy transaction volume, opening and tearing down a new TCP connection for every request rapidly causes ephemeral port exhaustion on the loopback interface as sockets stack up in `TIME_WAIT`.
+
 ## Why slow backends cause gateway crashes
 
 Teams often configure a 120-second timeout thinking: *"If a backend is struggling, the gateway will cut it off after 2 minutes to protect itself."*
