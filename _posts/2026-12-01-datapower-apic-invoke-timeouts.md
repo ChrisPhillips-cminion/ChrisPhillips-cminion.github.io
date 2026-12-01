@@ -9,17 +9,15 @@ tags: [APIConnect, DataPower, Timeout, Invoke, Performance, Gateway]
 draft: true
 ---
 
-You open your API Connect analytics dashboard and spot a transaction that took 240 seconds to finish. You open the API assembly, check the invoke policy, and see `timeout: 120` seconds. Why did DataPower let a request run for four minutes when the policy explicitly says 120?
+A transaction in your API Connect analytics takes 240 seconds to finish. You check the assembly invoke policy and timeout is set to 120 seconds.
 
 <!--more-->
 
-It is a common question, and it usually comes up after a production gateway experiences memory pressure because a slow backend held open hundreds of concurrent requests.
-
-The answer comes down to what that 120-second setting actually measures — and what it ignores.
+The 120-second setting is not measuring what most people think it is.
 
 ## What the invoke timeout actually measures
 
-The `timeout` property on an API Connect `invoke` policy (default 60 seconds) is an **inactivity and response-start timer**, not an absolute wall-clock ceiling on the total transaction duration.
+The `timeout` property on an API Connect `invoke` policy (default 60 seconds) is an idle timer waiting for the backend to start sending its HTTP response. It is not a stopwatch on the whole transaction.
 
 In your API assembly definition in API Connect (what you see in the Assembly UI and OpenAPI YAML), the invoke policy is configured like this:
 
@@ -40,7 +38,7 @@ In your API assembly definition in API Connect (what you see in the Assembly UI 
       - ConnectionError
 ```
 
-Under the hood, DataPower compiles this policy into a native `assembly-invoke` object where `timeout` maps to the backend socket response timer and `stop-on-error` catches `ConnectionError`.
+DataPower compiles this policy into a native `assembly-invoke` object where `timeout` maps to the backend socket response timer and `stop-on-error` catches `ConnectionError`.
 
 When DataPower executes an `invoke` policy:
 
@@ -56,7 +54,7 @@ If the backend sends the HTTP response status line and headers at second 118, th
 
 For the invoke timeout to trigger, there must be **zero trickle**.
 
-Here is how DataPower separates transport signals from application data:
+How DataPower handles the connection:
 
 - **TCP Keep-Alive will not prevent a timeout.** TCP keep-alives operate at layer 4 (empty ACK probes). They maintain the TCP connection in the network stack, but they do not satisfy DataPower's application-level read timer. If a backend sends TCP keep-alives while stalling on the HTTP response, the invoke timeout still triggers and fires an HTTP 500 error path.
 - **HTTP keep-alive does not trickle.** HTTP keep-alive (`Connection: keep-alive`) is socket persistence between requests. During an active request, the connection is either waiting for bytes or receiving bytes.
@@ -91,7 +89,7 @@ Teams often configure a 120-second timeout thinking: *"If a backend is strugglin
 
 That assumption does not match how the gateway works.
 
-Consider what happens during peak load:
+Under load:
 - 1,000 clients make API calls per minute.
 - A downstream backend slows down, taking 180 seconds to trickle each response back.
 - Because data is trickling in, none of the 120-second invoke timeouts trigger.
@@ -103,7 +101,7 @@ The slow backend was not cut off; instead, transactions stayed open on the gatew
 
 ## How to protect the gateway
 
-To prevent slow backends from holding open connections and exhausting gateway memory, apply three controls:
+Three things you can do on the gateway:
 
 ### 1. Reduce invoke timeouts to fail fast
 Set the invoke timeout to match your actual service-level expectation. If a backend normally responds in 200ms and should never take more than 5 seconds, do not leave the timeout at 60s or 120s. Set it to 5 seconds. Failing fast with an error protects the gateway and informs the client immediately.
@@ -122,6 +120,6 @@ If you need hard caps on backend persistent connection lifetimes, connection lim
 
 ## Summary
 
-The 120 seconds on an invoke policy is an error-path inactivity timer, not a hard stop on transaction duration. Trickling response payloads keep sockets active and bypass the timeout entirely. To protect DataPower from memory exhaustion, keep invoke timeouts tight, fail fast on backend latency, and never rely on invoke timeouts as a global transaction ceiling.
+The invoke timeout is an idle timer for the start of a response. It will not protect the gateway if a backend starts replying and trickles data slowly. Keep invoke timeouts aligned to your actual backend SLA so slow calls fail fast, and do not rely on the invoke policy to act as an overall transaction stopwatch.
 
 *Next: [Preventing DataPower pileups when backends are slow (Part 2)]({% post_url 2026-12-01-datapower-apic-preventing-pileups-part2 %}) — the timeout hierarchy, gateway extension tuning, and why raising timeouts makes the problem worse.*

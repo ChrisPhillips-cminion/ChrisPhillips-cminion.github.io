@@ -9,7 +9,7 @@ tags: [APIConnect, DataPower, Timeout, Invoke, Performance, Gateway, GatewayExte
 draft: true
 ---
 
-In [Part 1]({% post_url 2026-12-01-datapower-apic-invoke-timeouts %}), we looked at why the 120-second invoke timeout does not stop trickling backends. The natural administrator question is: how do you configure the gateway so slow backends cannot pile up and cause memory pressure on DataPower?
+In [Part 1]({% post_url 2026-12-01-datapower-apic-invoke-timeouts %}), we looked at why the invoke timeout doesn't stop slow backends from holding open connections. If the invoke timeout won't protect DataPower from a pileup, what does?
 
 <!--more-->
 
@@ -78,9 +78,9 @@ Increasing timeout numbers does not solve latency issues. It forces DataPower to
 
 ## Capping concurrency to stop the queue
 
-Timeouts protect individual transactions against stalls. Concurrency limits protect the gateway against volume pileups.
+Timeouts handle individual stuck calls. If a backend slows down under heavy traffic, you need concurrency limits so requests don't queue up in gateway memory.
 
-If a backend slows down, you want DataPower to reject excess traffic immediately rather than queuing thousands of active connections.
+When a backend is struggling, DataPower should reject excess traffic immediately rather than buffering thousands of active connections.
 
 You can enforce concurrency limits in the assembly using an `assembly-rate-limit` or concurrency policy:
 

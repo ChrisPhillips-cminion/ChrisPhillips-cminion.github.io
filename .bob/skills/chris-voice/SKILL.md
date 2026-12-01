@@ -112,6 +112,11 @@ When reviewing a post, flag and fix all of the following:
 | Hedged instructions ("you may wish to") | Make them direct ("do this") |
 | Inflated / dramatic verb pairings ("opening and tearing down", "spinning up and tearing down", "rapidly causes") | Use simple, direct verbs ("creating a new connection", "can lead to") |
 | Hyperbolic risk phrases ("far more dangerous", "disastrous risk", "catastrophic failure", "dragged down") | Use calm, neutral engineering statements ("introduces risk", "can cause restarts") |
+| Setup $\rightarrow$ Rhetorical question cadence ("You open X... You see Y... Why did A do B?") | Cut the theatre. State the problem directly ("A transaction took 240 seconds even though timeout is set to 120.") |
+| Artificial transition signposts ("The answer comes down to...", "The natural question is...", "This article pulls the pieces into...") | Delete the transitional filler; jump straight to the fact or next section |
+| Symmetrical sentence pairings ("Timeouts protect X against Y. Concurrency limits protect A against B.") | Break the artificial symmetry; write direct, asymmetrical prose |
+| Textbook formalisms / academic abstractions ("inactivity and response-start timer, not an absolute wall-clock ceiling...") | Use concrete engineer phrasing ("an idle timer waiting for the backend to start replying, not a stopwatch on the whole transaction") |
+| Product marketing polish ("robust solution", "comprehensive approach", "game-changer") | Write like a senior engineer writing an internal field note or explaining something on Slack |
 
 ---
 
