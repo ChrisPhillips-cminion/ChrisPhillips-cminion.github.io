@@ -7,7 +7,6 @@ author: ["ChrisPhillips"]
 description: "How enterprises move from bespoke API projects to an industrialised delivery model — the three operating models (simple form, template-based, free-form), the automation that powers them, and why most mature enterprises standardise on a template-based factory."
 tags: [APIConnect, PlatformEngineering, APIGovernance, Automation, CICD, Architecture]
 draft: true
-image: /images/api-development-factory.png
 ---
 
 Every successful API programme eventually hits the same wall, and it is not a technology wall. The delivery model that produced the first fifty APIs — a project team, a bespoke design, a careful manual deployment — cannot produce the next five hundred. Demand outgrows the central team, quality varies with whoever built each API, and governance turns into a queue. The programme praised for agility is now criticised for bottlenecks.

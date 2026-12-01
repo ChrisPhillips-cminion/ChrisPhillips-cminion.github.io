@@ -7,7 +7,6 @@ author: ["ChrisPhillips"]
 description: "Why API governance becomes critical as the API estate grows — and why, done right, it is an accelerator rather than bureaucracy. The symptoms of ungoverned growth, ownership models, lifecycle governance, automation over review boards, and the analytics that keep an estate healthy."
 tags: [APIGovernance, APIConnect, Architecture, Strategy, Leadership, APIs]
 draft: true
-image: /images/api-governance-guardrails.png
 ---
 
 Every successful API programme eventually meets the same problem: the thing that made it successful. APIs spread because they work — a team exposes a service, another team consumes it, and integration that used to take months takes days. Then one day leadership asks four reasonable questions. How many APIs do we have? Who owns them? Who is consuming them? What is our exposure if one of them is compromised? — and nobody can answer.
