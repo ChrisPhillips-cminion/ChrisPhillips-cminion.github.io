@@ -9,7 +9,7 @@ tags: [APIConnect, DataPower, Timeout, Invoke, Performance, Gateway, GatewayExte
 draft: true
 ---
 
-In [Part 1]({% post_url 2026-12-01-datapower-apic-invoke-timeouts %}), we looked at why the 120-second invoke timeout does not stop trickling backends. The natural administrator question is: how do you configure the gateway so slow backends cannot pile up and drag DataPower down?
+In [Part 1]({% post_url 2026-12-01-datapower-apic-invoke-timeouts %}), we looked at why the 120-second invoke timeout does not stop trickling backends. The natural administrator question is: how do you configure the gateway so slow backends cannot pile up and cause memory pressure on DataPower?
 
 <!--more-->
 
@@ -43,7 +43,7 @@ If your backend invoke timeout is 60 seconds but your Ingress controller cuts co
 
 Set your assembly `invoke` timeout to the maximum acceptable backend latency — not the gateway maximum. If your backend SLA is 500ms and anything over 5 seconds is a failure, set `timeout: 5` on the invoke policy. 
 
-Do not give a failing backend 60 or 120 seconds to hold up your gateway.
+Do not give a failing backend 60 or 120 seconds to hold open connections on your gateway.
 
 ## Tuning gateway timeouts via gateway extension
 
@@ -103,7 +103,7 @@ When concurrent in-flight requests to that backend hit 50, DataPower rejects sub
 - Raising frontside or backend timeouts increases the potential memory footprint per transaction during an incident. Always tune downward to fail fast, not upward to mask backend delays.
 - Concurrency limits require shared state across the gateway peering group. Keep your gateway peering configuration tuned and healthy.
 - If backends stream large payloads with chunked transfer encoding, combine strict invoke timeouts with response payload size limits to cap buffer consumption.
-- If you call local sidecars or services over `localhost`/`127.0.0.1`, remember that disabling persistence forces a new TCP handshake on every call and can quickly cause ephemeral port exhaustion under heavy transaction volume. Unless a one-in-a-million race failure is catastrophic for your service, keep persistence enabled.
+- When calling local sidecars or services over `localhost`/`127.0.0.1`, remember that disabling persistence forces a new TCP handshake on each request and can lead to ephemeral port exhaustion at high transaction rates. Unless your application cannot tolerate an occasional race failure, keep persistence enabled.
 
 ## Summary
 

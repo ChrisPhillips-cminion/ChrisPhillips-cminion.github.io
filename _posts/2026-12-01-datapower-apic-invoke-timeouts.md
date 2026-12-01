@@ -83,13 +83,13 @@ There is an old DataPower guideline that recommended disabling persistence for l
 
 If your application can tolerate (or retry) a one-in-a-million race failure, feel free to use persistence over localhost.
 
-Disabling persistence on localhost introduces a far more dangerous operational risk: under heavy transaction volume, opening and tearing down a new TCP connection for every request rapidly causes ephemeral port exhaustion on the loopback interface as sockets stack up in `TIME_WAIT`.
+Disabling persistence on localhost has its own trade-off: under high request volume, creating a new TCP connection for every request can lead to ephemeral port exhaustion on the loopback interface as sockets accumulate in `TIME_WAIT`.
 
 ## Why slow backends cause gateway crashes
 
 Teams often configure a 120-second timeout thinking: *"If a backend is struggling, the gateway will cut it off after 2 minutes to protect itself."*
 
-That assumption is dangerous.
+That assumption does not match how the gateway works.
 
 Consider what happens during peak load:
 - 1,000 clients make API calls per minute.
@@ -97,9 +97,9 @@ Consider what happens during peak load:
 - Because data is trickling in, none of the 120-second invoke timeouts trigger.
 - Instead of failing fast, all 1,000 transactions remain active in DataPower memory simultaneously.
 
-Each in-flight transaction holds socket descriptors, assembly context variables, and streaming buffers in memory. As concurrent connections pile up, DataPower enters memory pressure, triggers watchdog throttling, and eventually crashes with an Out of Memory (OOM) restart.
+Each in-flight transaction holds socket descriptors, assembly context variables, and streaming buffers in memory. As concurrent connections pile up, DataPower enters memory pressure, triggers watchdog throttling, and can restart due to memory exhaustion.
 
-The slow backend did not get cut off. It dragged the gateway down with it.
+The slow backend was not cut off; instead, transactions stayed open on the gateway until resources ran out.
 
 ## How to protect the gateway
 
