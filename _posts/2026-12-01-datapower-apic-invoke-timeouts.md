@@ -21,44 +21,26 @@ The answer comes down to what that 120-second setting actually measures — and 
 
 The `timeout` property on an API Connect `invoke` policy (default 60 seconds) is an **inactivity and response-start timer**, not an absolute wall-clock ceiling on the total transaction duration.
 
-Here is what the underlying `assembly-invoke` object on DataPower looks like:
+In your API assembly definition in API Connect (what you see in the Assembly UI and OpenAPI YAML), the invoke policy is configured like this:
 
-```text
-dpvirt5b-2:idg[apiconnect](config)# sh assembly-invoke
-
-assembly-invoke: perfteam_api-bin_complexmap-bin_2.0.0_invoke_0 [up] (new)
----------------------------------------------------------------
- admin-state enabled
- title invoke
- correlation-path $.x-ibm-configuration.assembly.execute[1]
- debug off
- url http://10.254.126.1:6080
- timeout 60 seconds
- method Keep
- websocket-upgrade (deprecated) off
- backend-type detect
- compression off
- cache-type Protocol
- ttl 900 seconds
- cache-unsafe-response off
- follow-redirects off
- use-http-10 (deprecated) off
- http-version HTTP/1.1
- http2-required off
- chunked-uploads on
- persistent-connection on
- stop-on-error on
- error-types ConnectionError
- output xmlServiceOut
- decode-request-params off
- encode-plus-char off
- keep-payload off
- inject-user-agent on
- inject-proxy-headers off
- header-control-list perfteam_api-bin_complexmap-bin_2.0.0_invoke_0_header-control [up]
- parameter-control-list perfteam_api-bin_complexmap-bin_2.0.0_invoke_0_parameter-control [up]
- collect-data-for-analytics off
+```yaml
+- invoke:
+    version: 2.3.0
+    title: invoke
+    target-url: http://backend.example.com/api/v1/orders
+    timeout: 60
+    verb: keep
+    backend-type: detect
+    chunked-uploads: true
+    persistent-connection: true
+    follow-redirects: false
+    inject-proxy-headers: false
+    inject-user-agent: true
+    stop-on-error:
+      - ConnectionError
 ```
+
+Under the hood, DataPower compiles this policy into a native `assembly-invoke` object where `timeout` maps to the backend socket response timer and `stop-on-error` catches `ConnectionError`.
 
 When DataPower executes an `invoke` policy:
 
@@ -93,7 +75,7 @@ Managing persistent connections involves three distinct constraints:
 2. **Usage time (lifetime)** — the maximum duration a single socket connection may exist.
 3. **Usage count** — the maximum number of requests sent over a single socket before retiring it.
 
-Most backend HTTP servers enforce their own keep-alive timeouts and maximum request counts. But on the gateway, `persistent-connection on` means DataPower maintains that socket pool until the server closes it or the idle timeout expires.
+Most backend HTTP servers enforce their own keep-alive timeouts and maximum request counts. On the gateway side, `persistent-connection on` keeps that socket pool open until the server closes it or the inactivity timeout expires. For a detailed breakdown of how DataPower manages frontside and backside connection pools, see [DataPower and HTTP persistence](https://www.ibm.com/support/pages/datapower-and-http-persistence).
 
 ## Why slow backends cause gateway crashes
 
@@ -133,3 +115,5 @@ If you need hard caps on backend persistent connection lifetimes, connection lim
 ## Summary
 
 The 120 seconds on an invoke policy is an error-path inactivity timer, not a hard stop on transaction duration. Trickling response payloads keep sockets active and bypass the timeout entirely. To protect DataPower from memory exhaustion, keep invoke timeouts tight, fail fast on backend latency, and never rely on invoke timeouts as a global transaction ceiling.
+
+*Next: [Preventing DataPower pileups when backends are slow (Part 2)]({% post_url 2026-12-01-datapower-apic-preventing-pileups-part2 %}) — the timeout hierarchy, gateway extension tuning, and why raising timeouts makes the problem worse.*
