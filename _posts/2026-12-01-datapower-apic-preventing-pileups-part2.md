@@ -59,12 +59,18 @@ Here is a sample `gwd_extension` snippet that tunes the API Gateway object:
     "_global": {
       "override": [
         "api-gateway default front-timeout 30",
-        "api-gateway default backend-timeout 20"
+        "api-gateway default gateway-timeout 60",
+        "api-gateway default persistent-timeout 30"
       ]
     }
   }
 }
 ```
+
+In the DataPower `api-gateway` object:
+- `front-timeout` — how long an idle frontside client connection remains open before DataPower closes the socket.
+- `gateway-timeout` — the overall maximum duration the gateway allows for an API call to finish processing.
+- `persistent-timeout` — how long DataPower maintains an idle persistent HTTP connection in the pool.
 
 > **Warning:** Caution is recommended when tuning these values to higher values as it will make the Gateway hold the transaction in memory longer and affects all transactions running through the API Gateway.
 
