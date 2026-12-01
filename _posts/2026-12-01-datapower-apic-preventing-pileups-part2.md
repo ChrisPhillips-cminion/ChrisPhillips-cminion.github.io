@@ -110,5 +110,5 @@ When concurrent in-flight requests to that backend hit 50, DataPower rejects sub
 To stop slow backends from causing DataPower pileups:
 1. Align the timeout hierarchy so inner layers fail faster than outer layers.
 2. Tighten `invoke` policy timeouts to fail fast when backends exceed their SLAs.
-3. Apply concurrency caps so slowing backends cannot monopolise gateway memory.
+3. Apply concurrency caps so slowing backends do not exhaust gateway memory.
 4. Never increase global gateway timeouts to mask slow backends — it extends transaction lifetimes in memory and multiplies the blast radius across all APIs.
