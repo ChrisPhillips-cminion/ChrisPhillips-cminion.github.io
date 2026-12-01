@@ -452,9 +452,9 @@ Let's say you're running an e-commerce platform:
 - 1 node failure: ~33% CPU per node (still comfortable)
 - 2 node failures: ~65% CPU on remaining node (at target, but manageable)
 
-## Conclusion
+## Summary
 
-Proper cluster sizing is crucial for maintaining performance and availability. This calculator provides a starting point, but remember:
+Cluster sizing balances day-to-day performance against failure resilience. When sizing a cluster:
 
 - **Monitor continuously**: Actual usage may differ from estimates
 - **Plan for growth**: Add capacity before you need it
