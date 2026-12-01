@@ -2,32 +2,20 @@
 layout: post
 date: 2026-01-28 10:10:00
 categories: APIConnect
-title: "Deep Dive: API Connect Impact Analysis Tool v3.0 - Understanding Your API Ecosystem Dependencies"
+title: "API Connect Impact Analysis Tool (APICIA) v3.0"
 image: /images/apicia/tree-navigation.png
-description: "A comprehensive guide to APICIA v3.0, the API Connect Impact Analysis Tool. Learn how to map API dependencies, analyze backend services, and visualize your API ecosystem with interactive HTML reports."
+description: "How to map API Connect dependencies, backend services, and application subscriptions with APICIA v3.0."
 tags: [APIConnect, Tools, Analysis, Dependencies, Go, DevOps, API Management, ImpactAnalysis]
 draft: true
 ---
 
-Understanding the complex web of dependencies in your API Connect environment is crucial for successful API management. When you need to make changes—whether updating a backend service, modifying a product, or understanding which applications will be affected—you need clear visibility into these relationships. Today, I'm excited to share a deep dive into the API Connect Impact Analysis Tool (APICIA) v3.0, a powerful command-line utility that maps out these dependencies with unprecedented clarity.
+When you change a backend service or modify a Product in API Connect, you need to know which client applications and subscriptions will be affected before you touch anything.
 
+<!--more-->
 
-## The Challenge: API Connect Dependency Complexity
+Tracing those relationships manually across dozens of Catalogs, Products, and Plans in the API Manager UI is tedious. APICIA (API Connect Impact Analysis) is a Go-based CLI tool that pulls configuration from your API Connect management server and maps the dependency chain across your APIs, Products, Plans, Subscriptions, and backend endpoints.
 
-In any mature API Connect deployment, you'll find yourself dealing with:
-- Multiple catalogs (Sandbox, Development, Production)
-- Dozens or hundreds of APIs
-- Complex product and plan structures
-- Numerous applications with varying subscriptions
-- Backend services spread across different hosts
-- Security configurations and policies
-
-When you need to answer questions like "Which applications will be affected if I change this backend service?" or "What APIs are using this specific policy?", manually tracing these relationships through the API Manager UI becomes time-consuming and error-prone.
-
-
-## Enter APICIA: Your API Dependency Analyzer
-
-APICIA is a Go-based command-line tool that connects to your API Connect instance, analyzes your entire configuration, and presents the relationships in multiple formats—from simple tree diagrams to interactive HTML visualizations. Let me show you what makes this tool indispensable.
+Here is what it does and how to run it.
 
 <!--more-->
 

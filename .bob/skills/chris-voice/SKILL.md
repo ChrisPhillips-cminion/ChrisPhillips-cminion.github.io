@@ -110,6 +110,8 @@ When reviewing a post, flag and fix all of the following:
 | 3+ clauses in one sentence | Split it |
 | "You should consider..." | "Consider..." or just state the rule |
 | Hedged instructions ("you may wish to") | Make them direct ("do this") |
+| Inflated / dramatic verb pairings ("opening and tearing down", "spinning up and tearing down", "rapidly causes") | Use simple, direct verbs ("creating a new connection", "can lead to") |
+| Hyperbolic risk phrases ("far more dangerous", "disastrous risk", "catastrophic failure", "dragged down") | Use calm, neutral engineering statements ("introduces risk", "can cause restarts") |
 
 ---
 
