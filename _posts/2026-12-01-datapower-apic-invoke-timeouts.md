@@ -75,7 +75,7 @@ Managing persistent connections involves three distinct constraints:
 2. **Usage time (lifetime)** — the maximum duration a single socket connection may exist.
 3. **Usage count** — the maximum number of requests sent over a single socket before retiring it.
 
-Most backend HTTP servers enforce their own keep-alive timeouts and maximum request counts. On the gateway side, `persistent-connection on` keeps that socket pool open until the server closes it or the inactivity timeout expires. For a detailed breakdown of how DataPower manages frontside and backside connection pools, see [DataPower and HTTP persistence](https://www.ibm.com/support/pages/datapower-and-http-persistence).
+Most backend HTTP servers enforce their own keep-alive timeouts and maximum request counts. On the gateway side, `persistent-connection on` means DataPower maintains that socket pool until the server closes it or the idle timeout expires.
 
 ## Why slow backends cause gateway crashes
 
