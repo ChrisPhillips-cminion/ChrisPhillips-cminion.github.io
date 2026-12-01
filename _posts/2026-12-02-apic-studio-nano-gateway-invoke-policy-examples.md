@@ -21,7 +21,7 @@ One API Studio project, one API called `nano-invoke`, one operation per invoke o
 
 This API is deliberately complex to showcase the different combinations and routing options available across the invoke flow:
 
-![](/images/2026-12-02-nano-invoke-flow.png)
+![](/images/switch-sample.png)
 
 `ExtractIdentity`, `Authenticate`, and `Authorize` enforce client credentials, followed by an `OperationSwitch` that routes each incoming path to its corresponding invoke configuration.
 

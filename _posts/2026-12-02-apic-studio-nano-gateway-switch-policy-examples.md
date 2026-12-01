@@ -44,7 +44,7 @@ spec:
 
 The policy sequence extracts client credentials, authenticates, authorises, sets `Content-Type: application/json` on the response, then hands over to an `OperationSwitch`:
 
-![](/images/2026-12-02-nano-invoke-flow.png)
+![](/images/switch-sample.png)
 
 *(Note: the canvas view above is cut off at the bottom due to the vertical size of the full flow.)*
 
