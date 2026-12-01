@@ -2,7 +2,7 @@
 layout: post
 date: 2026-12-01 16:00:00
 categories: APIConnect
-title: "Preventing DataPower pileups when backends are slow (Part 2)"
+title: "Stopping slow backends from causing DataPower memory pressure (Part 2)"
 author: ["ChrisPhillips"]
 description: "As an administrator, how do you stop slow backends from stacking up connections and causing memory pressure on DataPower? The end-to-end timeout hierarchy, gateway extension tuning, and why increasing timeouts makes the problem worse."
 tags: [APIConnect, DataPower, Timeout, Invoke, Performance, Gateway, GatewayExtension]
