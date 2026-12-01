@@ -42,18 +42,11 @@ spec:
     value: '{"matched":"alpha","via":"switch case 1 of 3","condition":"case = alpha"}'
 ```
 
-The policy sequence extracts the client credentials, authenticates, authorises, sets `Content-Type: application/json` on the response, then hands over to an `OperationSwitch`:
+The policy sequence extracts client credentials, authenticates, authorises, sets `Content-Type: application/json` on the response, then hands over to an `OperationSwitch`:
 
-```yaml
-kind: FreeFlowPolicySequence
-spec:
-  main:
-    - $ref: nanogw-policy-samples:nano-switch-extract-identity:1.0.0
-    - $ref: nanogw-policy-samples:nano-switch-authenticate:1.0.0
-    - $ref: nanogw-policy-samples:nano-switch-authorize:1.0.0
-    - $ref: nanogw-policy-samples:nano-switch-set-content-type:1.0.0
-    - $ref: nanogw-policy-samples:nano-switch-operation-switch:1.0.0
-```
+![](/images/2026-12-02-nano-invoke-flow.png)
+
+*(Note: the canvas view above is cut off at the bottom due to the vertical size of the full flow.)*
 
 The `OperationSwitch` chooses by path and verb. Switch chooses by anything you can write in JSONata. I use `OperationSwitch` at the top and `Switch` inside each operation:
 
