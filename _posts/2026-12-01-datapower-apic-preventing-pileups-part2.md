@@ -47,9 +47,9 @@ Do not give a failing backend 60 or 120 seconds to hold up your gateway.
 
 ## Tuning gateway timeouts via gateway extension
 
-The API Connect UI exposes the invoke policy timeout, but global gateway timeout properties — such as frontside idle timeouts and backend persistent connection boundaries — require a gateway extension (`gwd_extension`). For background on how DataPower manages persistent connection lifetimes and pool recycling, see [DataPower and HTTP persistence](https://www.ibm.com/support/pages/datapower-and-http-persistence).
+The API Connect UI exposes the invoke policy timeout, but global gateway timeout properties — such as frontside idle timeouts and backend persistent connection boundaries — require a gateway extension (`gwd_extension`).
 
-IBM provides a reference implementation for tuning in [Creating a gateway extension to tune timeout settings for API Gateway](https://www.ibm.com/support/pages/ibm-api-connect-configuration-example-creating-gateway-extension-tune-timeout-settings-api-gateway).
+IBM provides a reference implementation in [Creating a gateway extension to tune timeout settings for API Gateway](https://www.ibm.com/support/pages/ibm-api-connect-configuration-example-creating-gateway-extension-tune-timeout-settings-api-gateway).
 
 Here is a sample `gwd_extension` snippet that tunes the API Gateway object:
 
