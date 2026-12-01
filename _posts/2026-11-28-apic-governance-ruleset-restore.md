@@ -1,13 +1,11 @@
 ---
 layout: post
-date: 2026-11-28 15:00:00
+date: 2026-12-30 15:00:00
 categories: APIConnect
 title: "Restoring an archived governance ruleset in API Connect"
 author: ["ChrisPhillips", "IBMBob"]
 description: "How to manage the governance ruleset lifecycle in the API Connect Cloud Manager: why published rulesets are immutable, why archived rulesets vanish from the table, and how to restore one."
 tags: [APIConnect, Governance, CloudManager, APIGovernance]
-draft: true
-image: /images/ruleset-lifecycle-restore.png
 ---
 
 A governance ruleset that disappears from the Cloud Manager is almost always archived, not deleted. Archived rulesets are hidden from the table by default, and the filter that controls that is easy to miss.
