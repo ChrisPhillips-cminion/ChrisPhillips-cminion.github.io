@@ -1,6 +1,6 @@
 ---
 layout: post
-date: 2026-12-30 15:00:00
+date: 2026-12-01 15:00:00
 categories: APIConnect
 title: "Restoring an archived governance ruleset in API Connect"
 author: ["ChrisPhillips", "IBMBob"]
