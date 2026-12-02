@@ -107,7 +107,7 @@ Each automated check removes an entire class of defect, permanently.
 
 A factory that only builds and validates is a warehouse, not a delivery system. It needs somewhere for its output to run. In a factory architecture, IBM API Connect plays the runtime and governance layer: the gateway enforces security and usage policy identically regardless of which team produced the API; the catalogue is the storefront where published APIs are discovered, with lifecycle states that make deprecation and retirement visible rather than folkloric; and the analytics — usage, errors, latency, per consumer — feed the factory's quality loop, telling you which APIs are earning their keep.
 
-The strategic point: publication becomes a pipeline product. The API definition moves through Git, validation, and promotion, and lands in the runtime without a human in the loop — with governance enforced at the gateway, so security posture does not depend on which team shipped. [Governance as code]({% link _posts/2020-10-26-apicgov4-as-code.md %}) and [a working rule set]({% link _posts/2024-04-05-gov-apic-gp.md %}) make the policy layer versioned and reviewable.
+The strategic point: publication becomes a pipeline product. The API definition moves through Git, validation, and promotion, and lands in the runtime without a human in the loop — with governance enforced at the gateway, so security posture does not depend on which team shipped. [Governance as code]({% link _posts/2020-10-28-apicgov4-as-code.md %}) and [a working rule set]({% link _posts/2024-04-05-gov-apic-gp.md %}) make the policy layer versioned and reviewable.
 
 ## Policy as code and shift-left governance
 
