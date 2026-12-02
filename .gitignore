@@ -12,3 +12,4 @@ _script
 _scripts/.venv/
 __pycache__/
 tmp
+_scripts
