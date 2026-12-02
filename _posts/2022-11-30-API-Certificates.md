@@ -4,7 +4,7 @@ date: 2022-10-19 02:01:00
 categories: DataPower
 title: "Global disabling of Certificate Expiry validation"
 author: [  "RGeorgeInness", "ChrisPhillips" ]
-draft: true
+published: false
 ---
 
 API Connect has a number of certificates. I have been asked by a couple of clients what happens when individual certs expire. This table goes through the certificates and what the impact on them expiring is.

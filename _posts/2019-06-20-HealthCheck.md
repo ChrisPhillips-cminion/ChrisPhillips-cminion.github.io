@@ -3,7 +3,7 @@ layout: post
 date: 2019-06-21 01:00:00
 categories: Misc
 title: "Health Checking your environment"
-draft: true
+published: false
 ---
 
 ## Intro

@@ -3,7 +3,7 @@ layout: post
 date: 2021-08-12 00:13:00
 categories: APIConnect
 title: "Running a passive API Manger"
-draft: true
+published: false
 ---
 
 Frequently customers have asked me how do they test the Active Passive DR. (back up from region one and apply to region 2) with out the second region control all the sub components.

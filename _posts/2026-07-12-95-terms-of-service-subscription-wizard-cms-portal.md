@@ -5,7 +5,7 @@ categories: APIConnect
 title: "Configuring Terms of Service in the Subscription Wizard — CMS Portal"
 description: "A practical guide to configuring Terms of Service acknowledgement in the API Connect CMS Portal subscription wizard workflow."
 tags: [APIConnect, CMSPortal, SubscriptionWizard, TermsOfService, DeveloperExperience]
-draft: true
+published: false
 author: ["ChrisPhillips", "IBMBob"]
 ---
 

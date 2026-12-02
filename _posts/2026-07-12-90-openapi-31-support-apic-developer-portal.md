@@ -5,7 +5,7 @@ categories: APIConnect
 title: "OpenAPI 3.1 Support in IBM API Connect Developer Portal"
 description: "A practical guide to creating, publishing, and managing APIs with OpenAPI 3.1 in the IBM API Connect Developer Portal."
 tags: [APIConnect, OpenAPI, DeveloperPortal, APIStandards]
-draft: true
+published: false
 author: ["ChrisPhillips", "IBMBob"]
 ---
 

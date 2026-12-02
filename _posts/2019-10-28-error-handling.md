@@ -4,7 +4,7 @@ date: 2019-10-28 00:01:00
 categories: APIConnect
 title: "Developing APIs on API Connect - 106 - Error Handling"
 author: ["NickCawood"]
-draft: true
+published: false
 ---
 This article explains the basics of error handling in APIs in API Connect 2018.
 <!--more-->

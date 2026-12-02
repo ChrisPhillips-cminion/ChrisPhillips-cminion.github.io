@@ -3,7 +3,7 @@ layout: post
 categories: APIConnect
 date: 2020-11-13 00:14:00
 title: Custom SSL Certificates on API Connect V10.
-draft: true
+published: false
 ---
 
 We recommend that each customer uses their own SSL Certificates signed with their own CA. These instructions will show a script to generate and load all certificates as well as instructions for rolling your own.

@@ -3,7 +3,7 @@ layout: post
 categories: HomeLab
 date: 2022-09-07 00:14:00
 title: Setting Payload limits to protect your apis in API Connect
-draft: true
+published: false
 ---
 
 One of the questions I’m often asked is how I pick up things like OCP so quickly. The answer is simple I run an OCP Stack at home for personal projects.  The original objective was to run this long term, so I understood the challenges of running an OCP cluster for a long period. In reality it gets reinstalled every three months after a “learning” event. Aka I broke something testing an idea out.

@@ -5,7 +5,7 @@ categories: DataPower
 title: "Using ms.callRuleWrapper() in DataPower GatewayScript"
 author: ["ChrisPhillips"]
 tags: [DataPower, GatewayScript, APIConnect, CustomPolicy, UDP]
-draft: true
+published: false
 ---
 
 When building a User Defined Policy in API Connect, you often need to call a DataPower processing rule from GatewayScript — passing in the request body, getting back a response, and handling errors cleanly. `ms.callRuleWrapper()` does exactly that, with a single `options` object controlling input/output marshalling, body type coercion, header propagation, and callbacks.

@@ -6,7 +6,7 @@ title: "The invoke policy in API Studio for the DataPower Nano Gateway: worked e
 author: ["ChrisPhillips", "IBMBob"]
 description: "Every option of the DataPower Nano Gateway invoke policy in IBM API Studio, with the code view YAML and the real response: verbs, urlType, HTTP version, intermediate messages and statusException."
 tags: [APIConnect, NanoGateway, DataPower, APIStudio, Invoke]
-draft: true
+published: false
 ---
 
 The Nano Gateway invoke policy reference is a set of tables. This post runs each option against a real backend, with the YAML from API Studio code view and the response the gateway sent back.
