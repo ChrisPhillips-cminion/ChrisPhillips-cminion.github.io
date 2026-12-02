@@ -1,11 +1,11 @@
 ---
 layout: post
-date: 2026-07-12 16:00:00
+date: 2016-01-01 00:00:00
 categories: APIConnect
 title: "OpenAPI 3.1 Support in IBM API Connect Developer Portal"
 description: "A practical guide to creating, publishing, and managing APIs with OpenAPI 3.1 in the IBM API Connect Developer Portal."
 tags: [APIConnect, OpenAPI, DeveloperPortal, APIStandards]
-published: false
+draft: true
 author: ["ChrisPhillips", "IBMBob"]
 ---
 

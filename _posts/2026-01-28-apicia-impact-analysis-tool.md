@@ -1,12 +1,12 @@
 ---
 layout: post
-date: 2026-01-28 10:10:00
+date: 2016-01-01 00:00:00
 categories: APIConnect
 title: "API Connect Impact Analysis Tool (APICIA) v3.0"
 image: /images/apicia/tree-navigation.png
 description: "How to map API Connect dependencies, backend services, and application subscriptions with APICIA v3.0."
 tags: [APIConnect, Tools, Analysis, Dependencies, Go, DevOps, API Management, ImpactAnalysis]
-published: false
+draft: true
 ---
 
 When you change a backend service or modify a Product in API Connect, you need to know which client applications and subscriptions will be affected before you touch anything.

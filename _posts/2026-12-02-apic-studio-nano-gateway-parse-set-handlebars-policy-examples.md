@@ -1,12 +1,12 @@
 ---
 layout: post
-date: 2026-12-02 16:00:00
+date: 2016-01-01 00:00:00
 categories: APIConnect
 title: "Parse, Set and Handlebars in API Studio for the DataPower Nano Gateway: worked examples"
 author: ["ChrisPhillips", "IBMBob"]
 description: "Worked examples of the DataPower Nano Gateway Parse, Set and HandlebarsTemplate policies in IBM API Studio, with the code view YAML and the real response: parsing JSON, detecting the content type, binary bodies, rewriting the method and URI, literal values and rendering text."
 tags: [APIConnect, NanoGateway, DataPower, APIStudio, Parse, Set, Handlebars]
-published: false
+draft: true
 ---
 
 Parse turns bytes into a document. Set rewrites the message. Handlebars turns a document back into text. This post runs all three against a real gateway, with the YAML from API Studio code view and the response that came back.

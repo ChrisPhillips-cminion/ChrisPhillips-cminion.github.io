@@ -1,12 +1,12 @@
 ---
 layout: post
-date: 2026-12-03 10:00:00
+date: 2016-01-01 00:00:00
 categories: APIConnect
 title: "An idempotent payments API on the DataPower Nano Gateway: IBAN checks, an approval limit and a velocity limit"
 author: ["ChrisPhillips", "IBMBob"]
 description: "A bank payment initiation API built from DataPower Nano Gateway policies in IBM API Studio: IBAN mod-97 in Lua, JSONata guards, an idempotency cache with a velocity limit inside it, and bearer token forwarding. Designed and tested offline, not yet run on a gateway."
 tags: [APIConnect, NanoGateway, DataPower, APIStudio, Banking, Payments, Lua, JSONata, Cache, RateLimit]
-published: false
+draft: true
 ---
 
 A payment API has one rule that matters more than the rest: a client that retries must not pay twice. This post builds `bank-payments`, a payment initiation API on the DataPower Nano Gateway that handles that rule, plus the usual bank checks, with nothing but policies.

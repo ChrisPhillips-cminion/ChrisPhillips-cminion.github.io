@@ -1,9 +1,9 @@
 ---
 layout: post
-date: 2019-07-28 12:00:00
+date: 2016-01-01 00:00:00
 categories: OpenShift
 title: "Installing OpenShift 3.11  Again Part - 1"
-published: false
+draft: true
 ---
 <!--more-->
 _So Jeff has gone to a better place. My many year old ATOM that I was using as one of the nodes and bootstrap server for OpenShift 3.11. Its CPU was clocked at 80'c and then overnight it never returned._

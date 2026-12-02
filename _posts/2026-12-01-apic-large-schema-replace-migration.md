@@ -1,12 +1,12 @@
 ---
 layout: post
-date: 2026-12-01 09:00:00
+date: 2016-01-01 00:00:00
 categories: APIConnect
 title: "Publishing an API with a 15-minute schema compile"
 author: ["ChrisPhillips"]
 description: "An API with a very large JSON and XSD schema can take 15 minutes or more to compile on DataPower. That causes two separate problems: an outage when you publish a new version, and a slow recovery after a restart or DR. Two separate fixes: publish alongside and use products:replace, and give the API its own gateway service."
 tags: [APIConnect, DataPower, Schema, Replace, Migration, APIGateway, DR]
-published: false
+draft: true
 ---
 
 Take an API whose JSON and XSD schemas are so large that DataPower needs 15 minutes or more to compile them. That one fact causes two separate problems, and each needs its own fix.

@@ -1,11 +1,11 @@
 ---
 layout: post
-date: 2026-07-12 19:00:00
+date: 2016-01-01 00:00:00
 categories: APIConnect
 title: "IBM API Connect MCP Server Part 2: API Manager and AI Tools"
 description: "A guide to the Management and Management AI MCP servers in the IBM API Connect MCP Server preview — what they do, how to install them, and how to connect them to your AI client."
 tags: [APIConnect, MCP, Management, Automation, AI, GatewayScript, Spectral]
-published: false
+draft: true
 author: ["ChrisPhillips", "IBMBob"]
 ---
 

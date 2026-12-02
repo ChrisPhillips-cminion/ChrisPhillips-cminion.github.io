@@ -1,12 +1,12 @@
 ---
 layout: post
-date: 2026-12-03 12:00:00
+date: 2016-01-01 00:00:00
 categories: APIConnect
 title: "Card authorisation on the DataPower Nano Gateway: Luhn, risk scoring, a weighted limit and a stand-in fallback"
 author: ["ChrisPhillips", "IBMBob"]
 description: "A card authorisation API built from DataPower Nano Gateway policies in IBM API Studio: Luhn and expiry checks in Lua, a risk score that sets the weight of a rate limit, CVV removal and PAN redaction, a retry and a stand-in approval when the engine is down. Designed and tested offline, not yet run on a gateway."
 tags: [APIConnect, NanoGateway, DataPower, APIStudio, Banking, Cards, Fraud, Lua, RateLimit, Retry, Redact]
-published: false
+draft: true
 ---
 
 A card authorisation has two jobs that pull in different directions. Decline anything that looks like fraud, and approve anything you can when the authorisation engine is down. This post builds `bank-cardfraud`, one `POST /authorisations` operation that does both on the Nano Gateway.

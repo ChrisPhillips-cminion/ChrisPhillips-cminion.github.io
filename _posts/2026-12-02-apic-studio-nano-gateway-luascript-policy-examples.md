@@ -1,12 +1,12 @@
 ---
 layout: post
-date: 2026-12-02 12:00:00
+date: 2016-01-01 00:00:00
 categories: APIConnect
 title: "The Lua Script policy in API Studio for the DataPower Nano Gateway: worked examples"
 author: ["ChrisPhillips", "IBMBob"]
 description: "Eight worked Lua Script policy examples for the DataPower Nano Gateway in IBM API Studio, with the code view YAML and the real response: audit stamping, text clean-up, log parsing, early returns with a status code, repeated headers, synthesised responses, run_action and an uncaught error."
 tags: [APIConnect, NanoGateway, DataPower, APIStudio, LuaScript]
-published: false
+draft: true
 ---
 
 The Nano Gateway Lua Script reference lists the extension functions and stops there. This post runs eight scripts against a real gateway, with the YAML from API Studio code view and the response that came back.

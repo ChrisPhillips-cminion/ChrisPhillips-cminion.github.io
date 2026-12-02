@@ -1,9 +1,9 @@
 ---
 layout: post
-date: 2024-03-28 09:00:00
+date: 2016-01-01 00:00:00
 categories: APIConnect
 title: "Migrating to the APIC SaaS from on prem - Part 1 validating your APIs"
-published: false
+draft: true
 ---
 
 When migrating to APIC on SaaS it is important to first validate that your APIs are able to work on SaaS prior to attempting the move.

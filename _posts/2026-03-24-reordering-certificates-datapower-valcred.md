@@ -1,12 +1,12 @@
 ---
 layout: post
-date: 2026-03-24 01:00:00
+date: 2016-01-01 00:00:00
 categories: DataPower
 title: "Reordering Certificates in DataPower Validation Credentials: A Step-by-Step Guide to Managing Certificate Order in ValCred Truststores"
 author: ["ChrisPhillips"]
 description: "Complete guide to reordering certificates in IBM DataPower Validation Credentials (ValCred) truststores. Learn how to modify certificate order through config files, restart domains, and verify changes for proper SSL/TLS certificate chain validation."
 tags: [DataPower, SSL, TLS, Certificates, ValCred, Truststore, Configuration, Security, Certificate Management]
-published: false
+draft: true
 ---
 
 When working with IBM DataPower Gateway, you may need to reorder certificates within a Validation Credentials (ValCred) truststore. The order of certificates can be important for certificate chain validation and SSL/TLS handshake processing. This guide walks you through the process of reordering certificates in a DataPower valcred.
