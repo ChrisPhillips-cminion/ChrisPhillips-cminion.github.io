@@ -1,12 +1,12 @@
 ---
 layout: post
-date: 2026-11-28 12:00:00
+date: 2016-01-01 00:00:00
 categories: APIConnect
 title: "Retrieving audit events from API Connect"
 author: ["ChrisPhillips", "IBMBob"]
 description: "API Connect records every user operation — how to configure the audit settings, test the endpoint, and pull the events back out through the analytics REST route when an auditor asks for them."
 tags: [APIConnect, Audit, Compliance, REST, CloudManager]
-published: false
+draft: true
 ---
 
 An auditor asks for six months of user activity on your API Connect cloud. The product has been recording it the whole time — getting it back out is the work. This article pulls the pieces into one workflow: the settings, the endpoint test, and the retrieval route.

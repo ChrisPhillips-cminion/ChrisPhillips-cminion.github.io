@@ -1,12 +1,12 @@
 ---
 layout: post
-date: 2026-02-19 00:00:00
+date: 2016-01-01 00:00:00
 categories: APIConnect
 title: "API Connect Analytics MCP Server: AI-Powered API Management (Preview)"
 
 description: "Explore the new API Connect MCP server that brings AI capabilities to API management through the Model Context Protocol, enabling intelligent interactions with your API Connect environment."
 tags: [APIConnect, MCP, AI, Analytics, Automation, Preview]
-published: false
+draft: true
 ---
 
 IBM API Connect now has an MCP (Model Context Protocol) server that enables AI assistants to interact directly with your API Connect environment. This preview release brings intelligent automation to API management, allowing you to query analytics, manage APIs, and troubleshoot issues using natural language.

@@ -1,12 +1,12 @@
 ---
 layout: post
-date: 2026-12-03 13:00:00
+date: 2016-01-01 00:00:00
 categories: APIConnect
 title: "A motor insurance quote API on the DataPower Nano Gateway: eligibility, rating in Lua and a plain text policy schedule"
 author: ["ChrisPhillips", "IBMBob"]
 description: "A motor insurance quote API built from DataPower Nano Gateway policies in IBM API Studio: appetite rules and premium rating in Lua, a quote cache, a load-balanced quote store with a fallback, and a policy schedule rendered by a Handlebars template. Designed and tested offline, not yet run on a gateway."
 tags: [APIConnect, NanoGateway, DataPower, APIStudio, Insurance, Lua, Cache, LoadBalancer, Handlebars]
-published: false
+draft: true
 ---
 
 An insurer's quote service has two kinds of rule. Appetite rules say whether the company will quote at all. Rating rules say how much. This post builds `ins-motorquotes`, a motor quote API on the Nano Gateway that does both, with a plain text policy schedule as a second operation.

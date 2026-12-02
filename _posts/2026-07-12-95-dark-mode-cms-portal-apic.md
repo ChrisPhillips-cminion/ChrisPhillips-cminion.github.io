@@ -1,11 +1,11 @@
 ---
 layout: post
-date: 2026-07-12 13:00:00
+date: 2016-01-01 00:00:00
 categories: APIConnect
 title: "Dark Mode Support in IBM API Connect CMS Portal"
 description: "How to enable and configure dark mode for custom themes in the IBM API Connect CMS Portal, including branding considerations and current limitations."
 tags: [APIConnect, CMSPortal, DarkMode, Theming, DeveloperPortal]
-published: false
+draft: true
 author: ["ChrisPhillips", "IBMBob"]
 ---
 

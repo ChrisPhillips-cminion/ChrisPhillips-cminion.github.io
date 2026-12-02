@@ -1,12 +1,12 @@
 ---
 layout: post
-date: 2026-12-02 19:00:00
+date: 2016-01-01 00:00:00
 categories: APIConnect
 title: "Redact, Remove, Transform and Validate in API Studio for the DataPower Nano Gateway: worked examples"
 author: ["ChrisPhillips", "IBMBob"]
 description: "Worked examples of the DataPower Nano Gateway Redact, Remove, Transform and ValidateAPISpecification policies in IBM API Studio, with the code view YAML and the real response: masking body fields, headers and query parameters, deleting members, rewriting headers and rejecting a bad request."
 tags: [APIConnect, NanoGateway, DataPower, APIStudio, Redact, Remove, Transform, Validate]
-published: false
+draft: true
 ---
 
 Four policies change a message in place or enforce its contract. `Redact` masks values. `Remove` deletes members. `Transform` rewrites headers. `ValidateAPISpecification` rejects a request that does not match the API's own schema. This post runs each against a real gateway, with the YAML from API Studio code view and the response that came back.

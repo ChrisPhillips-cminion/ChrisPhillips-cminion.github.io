@@ -1,12 +1,12 @@
 ---
 layout: post
-date: 2026-11-28 09:00:00
+date: 2016-01-01 00:00:00
 categories: APIConnect
 title: "Writing a gateway extension for API Connect"
 author: ["ChrisPhillips", "IBMBob"]
 description: "A gateway extension is the supported way to set DataPower gateway behaviour the API Connect UI doesn't expose. The manifest, the gwd_extension override file, the twelve object types you can override, packaging, and the upload and apply workflow — with links to four worked examples."
 tags: [APIConnect, DataPower, GatewayExtension, gwd_extension, CLI]
-published: false
+draft: true
 ---
 
 Some gateway behaviour just isn't exposed in the API Connect UI — rate limit objects, invoke proxies, TLS client settings, cipher priority order. The supported way to set it is a gateway extension. I have written four of them for this blog; this article puts the whole workflow in one place.

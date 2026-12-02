@@ -1,12 +1,12 @@
 ---
 layout: post
-date: 2026-08-14 10:00:00
+date: 2016-01-01 00:00:00
 categories: [DataPower, APIConnect]
 title: "Kubernetes Health Probes: What They Actually mean to APIConenct and DataPower and How to Tune Them"
 author: ["ChrisPhillips", "IBMBob"]
 description: "A practical guide to DataPower liveness and readiness probes on OpenShift. Covers what each probe tests, default values set by the API Connect operator, common misconfiguration patterns, and how to tune thresholds without fighting the operator."
 tags: [DataPower, OpenShift, Kubernetes, Probes, Liveness, Readiness, APIConnect, Troubleshooting]
-published: false
+draft: true
 ---
 
 DataPower pods on OpenShift restart unexpectedly. The OCP events log says `Liveness probe failed`. Your gateway logs show no errors. The pod was healthy from DataPower's perspective, yet Kubernetes killed it.
