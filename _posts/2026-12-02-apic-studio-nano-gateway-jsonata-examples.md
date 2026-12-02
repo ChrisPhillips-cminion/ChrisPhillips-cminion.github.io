@@ -46,7 +46,7 @@ spec:
       { "correlationId": $variable('correlationId') }
 ```
 
-`valueType` sits directly under `spec`, next to `messageBody` or `variable`. The default `valueType` is not in the documentation. I believe it is `plain`, so leave it out and you get the expression as literal text.
+`valueType` sits directly under `spec`, next to `messageBody` or `variable`. The default is not in the documentation. Leave it out and you get the expression as literal text. The [message post]({% post_url 2026-12-02-apic-studio-nano-gateway-parse-set-handlebars-policy-examples %}) shows that happening.
 
 One more rule changes how every expression is written. An expression runs against its own message, not the request. A bare `orderId` in an expression that writes to `response` is nothing. Request data comes through the context functions: `$body('request').orderId`, `$header('request', 'X-Foo')`, `$queryParameter('request', 'q')`.
 
