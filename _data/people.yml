@@ -110,12 +110,12 @@ MannieKagan:
   display_name: Mannie Kagan
   bio: Mannie started in IT in building solutions for industrial automation applications in South Africa. He has worked in IBM services since 1998 and is currently a delivery consultant for the IBM ACE offering as part of the IBM Hybrid Cloud Integration Expert Lab consultant team.
 lfanebost:
-  Name: lfanebost
+  name: lfanebost
   display_name: Lars Fanebost
   github: lfanebost
   linkedin: lars-fanebost-8717519
 kaizhang:
-  Name: kaizhang
+  name: kaizhang
   display_name: Kai Zhang
 LukeRaus:
   name: LukeRaus
@@ -137,8 +137,8 @@ IvanH:
 RickyMoorhouse:
   name: RickyMoorhouse
   display_name: Ricky Moorhouse
-  linkedin: ivanpryanichnikov
-  bio: <p>Product Manager, IBM API Management</p><a href=https://rickymoorhouse.uk/contact/>https://rickymoorhouse.uk/contact/</a>
+  linkedin: rickymoorhouse  
+  bio: <p>Product Manager, IBM API Management</p><a href="https://rickymoorhouse.uk/contact/">https://rickymoorhouse.uk/contact/</a>
 EricFan:
   name: EricFan
   display_name: Eric Fan
@@ -151,7 +151,6 @@ AlameluNagarajan:
 NickCoble:
   name: NickCoble
   display_name: Nick Coble
-  
 IBMBob:
   name: IBMBob
   display_name: IBM Bob

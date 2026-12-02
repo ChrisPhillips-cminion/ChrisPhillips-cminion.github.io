@@ -4,7 +4,7 @@ date: 2026-03-12 09:00:00
 categories: Infrastructure
 title: "Cluster Capacity Planning: Interactive Node Calculator"
 author: ["ChrisPhillips-cminion", "ivan"]
-draft: true
+published: false
 description: "Interactive calculator to determine optimal cluster size based on CPU capacity planning, fault tolerance, and high availability requirements. Learn the mathematics behind cluster node sizing."
 keywords: "cluster capacity planning, kubernetes sizing, node calculator, high availability, fault tolerance, CPU capacity, cluster sizing, infrastructure planning, distributed systems"
 image: /images/cluster-capacity-calculator.png

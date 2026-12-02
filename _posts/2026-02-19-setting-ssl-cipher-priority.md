@@ -6,7 +6,7 @@ title: "Setting SSL Cipher Priority Order in API Connect"
 author: [ "ChrisPhillips","PankajGirdhar","NickCoble"]
 description: "Configure SSL/TLS cipher priority order in IBM API Connect using gateway extensions. Control cipher suite preferences, enforce security standards, and optimize TLS handshakes."
 tags: [APIConnect, SSL, TLS, Security, Ciphers, DataPower, Gateway Extension, Cryptography]
-draft: true
+published: false
 ---
 
 Configuring the SSL cipher priority order is a critical security requirement when API Connect needs to enforce specific cryptographic standards for TLS connections. This allows you to control which cipher suites are preferred during SSL/TLS handshakes with downstream services.

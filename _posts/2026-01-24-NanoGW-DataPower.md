@@ -4,11 +4,11 @@ date: 2026-02-24 11:00:00
 categories: APIConnect
 title: "IBM DataPower Nano Gateway, IBM DataPower API Gateway or Both — When is it better together?"
 author: ["ChrisPhillips","RGeorgeInness"]
-draft: true
+published: false
 image: /images/2026-01-24-nanogw-vs-datapower.png
 description: "Comparing IBM DataPower Gateway and DataPower Nano Gateway to help you choose the right solution for your API and integration needs. Learn when to use each"
 tags: [DataPower, API Gateway, Kubernetes, Microservices, Cloud Native, Enterprise Architecture]
-draft: true
+published: false
 ---
 
 Over the last few quarters I've had more conversations with teams trying to balance enterprise security and scale against developer velocity and cloud-native agility in API and integration platforms. Two products that often come up are IBM DataPower Gateway and its newer sibling DataPower Nano Gateway — and while they share a heritage, they solve different problems in modern API ecosystems.

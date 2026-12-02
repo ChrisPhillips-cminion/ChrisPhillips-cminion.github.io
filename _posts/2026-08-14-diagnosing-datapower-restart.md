@@ -6,7 +6,7 @@ title: "How to Diagnose a DataPower Restart: Reading error-report and Backtrace 
 author: ["ChrisPhillips", "IvanH", "IBMBob"]
 description: "A field guide to diagnosing why IBM DataPower restarted. Covers the error-report archive structure, how to read backtrace files, interpreting throttler reloads vs crashes, and what to send to IBM Support."
 tags: [DataPower, Troubleshooting, Restart, ErrorReport, Backtrace, Support, Performance]
-draft: true
+published: false
 ---
 
 DataPower restarted. Now what? The first instinct is to open a support ticket — but before you do, the answer is almost certainly already on the appliance. DataPower writes a detailed post-mortem every time it restarts, and knowing how to read it will either resolve the issue immediately or cut hours off your support case.

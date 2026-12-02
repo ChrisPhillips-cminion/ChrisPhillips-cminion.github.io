@@ -6,7 +6,7 @@ title: "JSONata in API Studio for the DataPower Nano Gateway: worked examples"
 author: ["ChrisPhillips", "IBMBob"]
 description: "Eleven worked JSONata examples for the DataPower Nano Gateway in IBM API Studio, with the code view YAML and the real response: correlation IDs, consumer identity, bearer tokens, field mapping, pricing rules, query and path parameters, base64, assembly variables and the two ways an expression fails."
 tags: [APIConnect, NanoGateway, DataPower, APIStudio, JSONata]
-draft: true
+published: false
 ---
 
 JSONata on the Nano Gateway is a small subset of the language on docs.jsonata.org. This post runs eleven patterns that work inside it, with the YAML from API Studio code view and the response the gateway returned.

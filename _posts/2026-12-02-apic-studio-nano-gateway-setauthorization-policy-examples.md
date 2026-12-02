@@ -6,7 +6,7 @@ title: "The SetAuthorization policy in API Studio for the DataPower Nano Gateway
 author: ["ChrisPhillips", "IBMBob"]
 description: "Every mode of the DataPower Nano Gateway SetAuthorization policy in IBM API Studio, with the code view YAML and the headers the backend really received: static and minted Basic credentials, forwarded Basic, JWT and OAuth tokens, and stripping the header."
 tags: [APIConnect, NanoGateway, DataPower, APIStudio, SetAuthorization]
-draft: true
+published: false
 ---
 
 SetAuthorization decides what the backend sees in the `Authorization` header. This post runs each mode against a backend that echoes back the headers it received, so you can read the result instead of trusting the description.
