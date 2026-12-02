@@ -6,7 +6,6 @@ title: "API Governance: Enabling Scale Without Slowing Innovation"
 author: ["ChrisPhillips"]
 description: "Why API governance becomes critical as the API estate grows — and why, done right, it is an accelerator rather than bureaucracy. The symptoms of ungoverned growth, ownership models, lifecycle governance, automation over review boards, and the analytics that keep an estate healthy."
 tags: [APIGovernance, APIConnect, Architecture, Strategy, Leadership, APIs]
-published: false
 ---
 
 Every successful API programme eventually meets the same problem: the thing that made it successful. APIs spread because they work — a team exposes a service, another team consumes it, and integration that used to take months takes days. Then one day leadership asks four reasonable questions. How many APIs do we have? Who owns them? Who is consuming them? What is our exposure if one of them is compromised? — and nobody can answer.
@@ -66,7 +65,7 @@ Note that most of these are rules and conventions, not meetings. That is the poi
 
 ## Automate the objective, escalate the subjective
 
-Manual review boards fail for a structural reason: they spend senior people's time on questions a machine answers better. Is the OpenAPI specification valid? Is authentication configured to standard? Is documentation present, is the naming convention met, is the versioning scheme right? A pipeline answers all of that in seconds, identically, every time — and [governance as code]({% link _posts/2020-10-26-apicgov4-as-code.md %}) lets those rules evolve through the same review discipline as any other code.
+Manual review boards fail for a structural reason: they spend senior people's time on questions a machine answers better. Is the OpenAPI specification valid? Is authentication configured to standard? Is documentation present, is the naming convention met, is the versioning scheme right? A pipeline answers all of that in seconds, identically, every time — and [governance as code]({% link _posts/2020-10-28-apicgov4-as-code.md %}) lets those rules evolve through the same review discipline as any other code.
 
 Reserve human judgement for the genuinely subjective questions: is this API a duplicate of something that already exists? Should we build or reuse? Is this exception to security policy acceptable for this data classification? Those decisions are where review time pays for itself — and they are a fraction of what most boards currently do.
 
@@ -104,7 +103,7 @@ If your organisation recognises the symptoms, these steps are implementable now,
 ## Executive recommendations
 
 1. **Treat APIs as products with owners.** Fund and staff the ownership model; an unowned API is unmanaged risk.
-2. **Fund the [paved road]({% link _posts/2026-11-30-api-development-factory.md %}).** The platform team that makes the compliant path the fastest path is the highest-leverage governance investment you can make.
+2. **Fund the [paved road]({% link _posts/2026-12-02-api-development-factory.md %}).** The platform team that makes the compliant path the fastest path is the highest-leverage governance investment you can make.
 3. **Automate first, review selectively.** Direct review time at duplicate-risk and security-exception decisions — the judgement calls.
 4. **Make analytics the governance meeting.** Unused, failing, and drifting APIs, reviewed on a rhythm, acted on by named owners.
 5. **Measure governance by outcomes**: time-to-first-call for a new consumer, reuse rate, incident recovery time, retirement rate. If these improve, governance is working — however it feels to the teams.
