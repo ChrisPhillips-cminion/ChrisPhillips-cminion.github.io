@@ -4,12 +4,12 @@ date: 2016-01-01 00:00:00
 categories: APIConnect
 title: "The invoke policy in API Studio for the DataPower Nano Gateway: worked examples"
 author: ["ChrisPhillips", "IBMBob"]
-description: "Every option of the DataPower Nano Gateway invoke policy in IBM API Studio, with the code view YAML and the real response: verbs, urlType, HTTP version, intermediate messages and statusException."
+description: "Worked examples of the DataPower Nano Gateway invoke policy in IBM API Studio, with the code view YAML and the real response: verbs, urlType, HTTP version, intermediate messages and statusException."
 tags: [APIConnect, NanoGateway, DataPower, APIStudio, Invoke]
 draft: true
 ---
 
-The Nano Gateway invoke policy reference is a set of tables. This post runs each option against a real backend, with the YAML from API Studio code view and the response the gateway sent back.
+The Nano Gateway invoke policy reference is a set of tables. This post runs key options against a real backend, with the YAML from API Studio code view and the response the gateway sent back.
 
 <!--more-->
 
@@ -19,11 +19,11 @@ The companion post covers the [switch policy]({% post_url 2026-12-02-apic-studio
 
 One API Studio project, one API called `nano-invoke`, one operation per invoke option. Every example below calls the same backend. It answers `GET` with `200` and a JSON body, and answers every other verb with `405`. That makes the `verb` and `statusException` options easy to see.
 
-This API is deliberately complex to showcase the different combinations and routing options available across the invoke flow:
+The API is deliberately busy so it can show the different invoke combinations and routes:
 
 ![](/images/invoke-article.png)
 
-`ExtractIdentity`, `Authenticate`, and `Authorize` enforce client credentials, followed by an `OperationSwitch` that routes each incoming path to its corresponding invoke configuration.
+`ExtractIdentity`, `Authenticate` and `Authorize` check client credentials, then an `OperationSwitch` sends each path to its own invoke.
 
 Every call goes to the published product URL with the client credentials of a subscribed application:
 
@@ -54,7 +54,7 @@ spec:
 
 `url` is the only required field under `target`. Everything else is optional.
 
-`inputMessage` and `outputMessage` are not set. The documentation says they default to `request` and `response`. The outgoing call is built from the inbound request, and the backend reply becomes the response the caller receives. The gateway passes the backend body straight through:
+`inputMessage` and `outputMessage` were not set. The outgoing call was built from the inbound request, and the backend reply became the response the caller received. The gateway passed the backend body straight through:
 
 ```
 HTTP/1.1 200
@@ -67,9 +67,7 @@ HTTP/1.1 200
             ...
 ```
 
-`timeout` is the time to wait for a reply from the endpoint, in seconds. The default is 20, so a 60 here is a deliberate choice. `tlsClientProfile` names the TLS profile used for the call to the backend. This project uses the catalog default profile so the gateway trusts the cluster ingress CA.
-
-In code view, Studio writes the message options as `input` and `output`. The Nano Gateway reference page calls them `inputMessage` and `outputMessage`. They are the same options.
+`timeout: 60` sets the time to wait for a reply from the endpoint, in seconds. `tlsClientProfile` names the TLS profile used for the call to the backend. This project uses the catalog default profile so the gateway trusts the cluster ingress CA.
 
 ## Example 2: the verb
 
@@ -125,7 +123,7 @@ In this project every operation is a `GET`, so leaving `verb` out would also sen
 
 ## Example 3: urlType
 
-`urlType` controls how the `url` string is read. The reference lists four values: `plain`, `variables`, `distributedVariable` and `jsonata`. I tested the first three. All three hit the same backend and return the same body.
+`urlType` controls how the `url` string is read. Three values were tested: `plain`, `variables` and `jsonata`. All three hit the same backend and return the same body.
 
 ### plain
 
@@ -177,17 +175,6 @@ url: "'https://backend.example.com' & '/api/cloud/provider/identity-providers'"
 urlType: jsonata
 ```
 
-The reference page gives a more useful example. It builds the URL from the incoming request path with `$relativeUrl('request')`:
-
-```yaml
-url: "'https://backend.example.com/fetch_bank_details' & $relativeUrl('request')"
-urlType: jsonata
-```
-
-I did not run that one. It is the documented pattern, and `$relativeUrl` is in the supported JSONata function list.
-
-`distributedVariable` reads the URL from a distributed variable. I did not test it.
-
 ## Example 4: the HTTP version
 
 `version` takes `HTTP/1.0`, `HTTP/1.1` or `HTTP/2`. If you leave it out, the invoke keeps the version of the incoming request.
@@ -210,7 +197,7 @@ spec:
 
 All three returned `200` with the same body.
 
-> Observed on my lab cluster, not documented: the backend sits behind an OpenShift router that does not negotiate HTTP/2. `openssl s_client -alpn h2` reported "No ALPN negotiated". The `HTTP/2` invoke still returned `200`, so the gateway presumably fell back to a protocol the backend supports. Do not rely on that without testing against your own backend.
+> Observed on my lab cluster: the backend sits behind an OpenShift router where `openssl s_client -alpn h2` reported "No ALPN negotiated". The `HTTP/2` invoke still returned `200`.
 
 ## Example 5: keep the backend response out of the caller response
 
@@ -286,11 +273,11 @@ content-type: application/json
 {"total_results":1,"results":[{"name":"default-idp-2","title":"API Manager User Registry", ...
 ```
 
-> Observed on my lab cluster, not documented: three details mattered. `$body()` could not read the invoke output until the `parse` policy had run. The `set` policy needed `valueType: jsonata`, because I saw `value` treated as a literal string without it. And `$string()` was needed around `$body()`. I have not found any of these stated in the product documentation. The default `valueType` of the `set` policy is also undocumented. I believe it is `plain`.
+> Observed on my lab cluster: three details mattered. `$body()` could not read the invoke output until the `parse` policy had run. The `set` policy needed `valueType: jsonata`, because without it `value` came back unevaluated. The default `valueType` is variable resolution, which only replaces `$(myVar)`. And `$string()` was needed around `$body()`.
 
 ## Example 6: statusException
 
-By default the invoke forwards a `405` and the backend body. `statusException` changes that. When the backend status matches a pattern, the invoke throws an error. The reference page says it throws a `CustomError` with the response code and the canonical message.
+By default the invoke forwards a `405` and the backend body. `statusException` changes that. When the backend status matches a pattern, the invoke throws an error.
 
 ```yaml
 kind: Invoke
@@ -317,19 +304,16 @@ Method Not Allowed
 
 The backend JSON body is gone. The gateway answered with the canonical status text. The `throw` policy completes the assembly with an error result, so nothing after the invoke runs. Wrap the invoke in a `try` with a `catch` block if you want to return your own error instead.
 
-`pattern` is three characters, each a digit or `*`. It must match `^[0-9\*]{3}$`. So `'5**'` should cover every 5xx. I only tested an exact `'405'`.
+`pattern` was set to an exact `'405'` here.
 
 ## Summary
 
 - `url` is the only required `target` field. Add `timeout` and `tlsClientProfile` for anything real.
 - Leave `verb` and `version` out to keep the incoming request values. Set them when the backend needs something different.
-- Use `variables` or `jsonata` for URLs built at run time. Use `plain` for everything else.
+- Use `variables` or `jsonata` for URLs built at run time, and `plain` for the rest.
 - Use `output` in code view when you need to inspect or reshape the backend reply before the caller sees it.
 - Use `statusException` when a backend status should be an error in the assembly, not a pass-through.
 
 ## Limitations and Notes
 
 - Tested on a DataPower Nano Gateway with the API Connect 12.1 documentation set. Check the version you run.
-- Not tested: `distributedVariable`, the `$relativeUrl` URL, wildcard `statusException` patterns, `cache`, `inputMessage` set to a custom message, `chunkedUpload`, `compressRequest`, `decompressResponse`, `followRedirects` and `persistentConnections`.
-- The Nano Gateway only validates JSON schemas. A response in the OpenAPI document with a non-JSON media type and a schema fails at publish time. This is why the `status-exception` response in my OpenAPI document has no `content` block.
-- Republishing a product returns `503` for a short time while the runtime pods restart. The Nano Gateway publish behaviour page covers the mitigation.

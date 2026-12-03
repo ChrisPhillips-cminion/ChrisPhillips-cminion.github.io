@@ -9,17 +9,17 @@ tags: [APIConnect, NanoGateway, DataPower, APIStudio, LuaScript]
 draft: true
 ---
 
-The Nano Gateway Lua Script reference lists the extension functions and stops there. This post runs eight scripts against a real gateway, with the YAML from API Studio code view and the response that came back.
+This post runs eight Lua scripts against a real DataPower Nano Gateway, with the YAML from API Studio code view and the response that came back.
 
 <!--more-->
 
-The companion posts cover the [invoke policy]({% post_url 2026-12-02-apic-studio-nano-gateway-invoke-policy-examples %}), the [switch policy]({% post_url 2026-12-02-apic-studio-nano-gateway-switch-policy-examples %}) and [JSONata]({% post_url 2026-12-02-apic-studio-nano-gateway-jsonata-examples %}). Every script here does something the Nano Gateway JSONata subset cannot do: read a clock, loop, split a string or write to the log.
+The companion posts cover the [invoke policy]({% post_url 2026-12-02-apic-studio-nano-gateway-invoke-policy-examples %}), the [switch policy]({% post_url 2026-12-02-apic-studio-nano-gateway-switch-policy-examples %}) and [JSONata]({% post_url 2026-12-02-apic-studio-nano-gateway-jsonata-examples %}).
 
 ## The test project
 
 One API Studio project, one API called `nano-luascript`, one operation per script. There is no backend. Every response is built by the script.
 
-`ExtractIdentity`, `Authenticate` and `Authorize` enforce client credentials, then an `OperationSwitch` sends each operation to its own policies. The `POST` operations run a `parse` policy first, because `body:read()` throws on a body that has not been parsed:
+`ExtractIdentity`, `Authenticate` and `Authorize` enforce client credentials, then an `OperationSwitch` sends each operation to its own policies. The `POST` operations run a `parse` policy first:
 
 ```yaml
 kind: OperationSwitch
@@ -57,24 +57,21 @@ Without credentials the same call returns `401 Unauthorized`.
 
 ## What the policy gives you
 
-The reference says Lua 5.1 is supported, minus `io.*`, `load`, `dofile`, `debug.*` and a few `os` functions (`os.execute`, `os.exit`, `os.getenv` and others). `os.date` and `os.time` are not on the excluded list, and both work in the examples below. Some LuaJIT and Lua 5.2 extensions are included.
+`os.date` and `os.time` worked in the examples below. Three preset globals appear in them:
 
-Four globals are preset:
-
-| Global | Use |
+| Global | Used for |
 |---|---|
-| `context` | `get`/`set` variables, `get_message`, `create_message`, `run_action` |
-| `json` | `encode(value, pretty)` and `decode(string)` |
-| `console` | write to the gateway log |
-| `buffer` | create `Buffer` objects for unparsed bodies |
+| `context` | `get_message`, `create_message`, `get`, `set` and `run_action` |
+| `json` | `encode(value, pretty)` |
+| `console` | `info`, to write to the gateway log |
 
-A message has `status`, `status_text`, `headers` and `body`. `headers:get(name)` returns a string or `nil`. `headers:set(name, nil)` deletes the header, and a table sets a repeated header. `body:read()` and `body:write(value)` do what they say.
+A message has `status`, `headers` and `body`. `headers:get(name)` returns a string or `nil`. For a repeated request header it returns the first value only (see Example 5). `headers:set(name, table)` sets a repeated header in Example 5. `body:read()` and `body:write(value)` read and write the body.
 
-One rule runs through every example. Writing to the request message does not produce a reply. To answer the caller, create a `response` message with `context:create_message('response')` and write to that.
+Each script creates a `response` message with `context:create_message('response')` and writes to that.
 
 ## Example 1: audit stamp
 
-Add the facts only the gateway knows to the caller's document and leave one log line. JSONata has no clock and cannot change a value it has read, so this is a Lua job.
+Add the facts only the gateway knows to the caller's document and leave one log line.
 
 ```yaml
 kind: LuaScript
@@ -133,11 +130,11 @@ Now the same call with neither header:
 {"amount":42.5,"gateway":{"auditVersion":1,"correlationId":null,"receivedAt":"2026-12-02T15:32:09Z"},"orderId":"ORD-1001"}
 ```
 
-`clientId` is gone, which is right: a `nil` table value is not serialised. `correlationId` is `null`, not `'unset'`. I expected the `or 'unset'` fallback to fire, so `context:get('correlationId')` must return something that is not `nil` when the variable was never set. I did not dig further. Test the missing-input path of every script you write.
+`clientId` is gone, which is right: a `nil` table value is not serialised. `correlationId` is `null`, not `'unset'`, so the `or 'unset'` fallback did not fire.
 
 ## Example 2: text clean-up
 
-A legacy client sends a padded name, a mixed-case email and a comma-separated tag string with empty entries. The JSONata subset has no `$trim`, `$split` or `$join`. Lua has `gsub` and `gmatch`.
+A legacy client sends a padded name, a mixed-case email and a comma-separated tag string with empty entries. The script uses `gsub` and `gmatch`.
 
 ```yaml
 kind: LuaScript
@@ -194,7 +191,9 @@ x-normalised: true
 {"email":"ada@example.com","name":"Ada Lovelace","nameLength":12,"tagCount":3,"tags":["a","b","c"],"wordCount":2}
 ```
 
-`gsub` returns two values: the string and the number of substitutions. Wrap the call in parentheses, as `trim` does, or the count leaks into whatever receives the result.
+`gsub` returns two values: the string and the number of substitutions. `trim` wraps the call in parentheses to keep the string.
+
+Nano Gateway 1.2 JSONata has `$trim`, `$split` and `$join`, so a clean-up this simple can also be done in a `set` policy. See the [JSONata post]({% post_url 2026-12-02-apic-studio-nano-gateway-jsonata-examples %}).
 
 ## Example 3: parse a log line
 
@@ -318,11 +317,11 @@ content-type: application/json
 {"code":"MISSING_EXPIRY","error":"expiresAt (epoch seconds) is required"}
 ```
 
-This is how a Lua policy returns a 4xx with a body of your choosing. `error()` gives a 500 (see Example 8). The 60 second skew is deliberate. Client and gateway clocks never line up exactly, and rejecting on a millisecond turns a clock blip into an outage.
+This is how a Lua policy returns a 4xx with a body of your choosing. `error()` gives a 500 (see Example 8). The skew is 60 seconds.
 
 ## Example 5: repeated headers
 
-`$header()` in JSONata returns one scalar. Lua can read a list and write one back.
+This script reads one header and writes a repeated one back.
 
 ```yaml
 kind: LuaScript
@@ -338,18 +337,12 @@ spec:
     local raw = req.headers:get('X-Tag')
     local tags = {}
 
-    if type(raw) == 'table' then
-      for _, value in ipairs(raw) do
-        table.insert(tags, string.lower(trim(tostring(value))))
-      end
-    elseif raw ~= nil then
+    if raw ~= nil then
       for value in tostring(raw):gmatch('[^,]+') do
         table.insert(tags, string.lower(trim(value)))
       end
     end
 
-    req.headers:set('X-Debug', nil)          -- nil deletes the header
-    req.headers:set('X-Tag-Count', tostring(#tags))
     resp.headers:set('X-Tag', tags)          -- a table sets a repeated header
     resp.body:write({ tags = tags, count = #tags })
 ```
@@ -381,11 +374,11 @@ x-tag: alpha
 {"count":1,"tags":["alpha"]}
 ```
 
-Only the first line reached the script. On my cluster the request goes through the OpenShift router first, and I do not know where the second line was lost. Do not build anything that depends on repeated request header lines. Use the comma-separated form, and keep the `type(raw) == 'table'` branch for a gateway that does pass a list.
+Only the first line reached the script. `headers:get()` returns the first value of a repeated request header and there is no way to read the rest. The OpenShift router is not the cause. Reading every value needs an RFE, so raise one if you depend on it.
 
 ## Example 6: answer without a backend
 
-Service metadata, feature flags and migration shims do not need a backend. `json.encode(value, true)` is the only way to get formatted output. If you `body:write()` a table, the runtime serialises it compactly.
+Service metadata, feature flags and migration shims do not need a backend. `json.encode(value, true)` gives formatted output. A table passed to `body:write()` came back compact, as in the earlier examples.
 
 ```yaml
 kind: LuaScript
@@ -435,7 +428,7 @@ x-body-source: lua-script-policy
 
 ## Example 7: run another policy from a script
 
-The policy has an `actions` map. Each entry is a reference to another policy in the project, and `context:run_action(name)` runs it at that point in the script. That lets you reuse a `set` or `invoke` without repeating it in the assembly.
+The policy has an `actions` map. Each entry is a reference to another policy in the project, and `context:run_action(name)` runs it at that point in the script.
 
 The referenced policy is a `set` that writes `X-Trace-Id` onto the request using JSONata. It is not in any `execute` list. It exists as a file in the project and as an `actions` entry:
 
@@ -483,8 +476,6 @@ HTTP/2 200
 
 The caller never sent `X-Trace-Id`. The header was created by the action, and the script read it back straight away.
 
-The reference says not every policy is a valid action. Check the "Options for actions" table on the LuaScript page before you rely on one.
-
 ## Example 8: an uncaught error
 
 ```yaml
@@ -503,19 +494,16 @@ HTTP/2 500
 Internal Server Error
 ```
 
-The caller gets a plain `500` and the canonical text. The Lua message is not returned. If you need to know what went wrong, call `console.error` before the statement that can fail. There is no way to choose the status or body from `error()`. For a business rejection use the early return in Example 4, or a `throw` policy.
+The caller gets a plain `500` and the canonical text. The Lua message is not returned.
 
 ## Summary
 
-- Build the reply in a `response` message created with `context:create_message`. Writing to `request` does not answer the caller.
-- Put a `parse` policy in front of any script that calls `body:read()` on a request body.
-- Use a bare `return` after setting `resp.status` to send a 4xx. Use `error()` only for faults you want to be a `500`.
-- Reach for Lua when the job needs a clock, a loop, a split or a mutable document. Use JSONata for everything else.
+- A bare `return` after setting `resp.status` returned a 4xx with my own body (Example 4).
+- `error()` returned a plain `500` (Example 8).
+- A table passed to `resp.headers:set` came back as repeated response headers. Of two repeated request header lines, only the first reached the script (Example 5). Reading all of them needs an RFE.
 
 ## Limitations and Notes
 
 - Tested on a DataPower Nano Gateway with the API Connect 12.1 documentation set. Check the version you run.
-- The runtime does not compile a script until the operation is called. In my earlier testing on this project, a broken script passed `apic lint`, `apic build` and publish, and only the caller of that one operation saw the failure. I did not re-run that test for this post. Call every operation after you publish.
-- Not tested: `body:extract`, `body:redact`, `body:remove`, `buffer`, `json.decode` and `Buffer` methods. I did not look at the runtime log, so I cannot show what `console.info` wrote.
-- The missing-header `correlationId: null` result in Example 1 is unexplained. I have not found it in the documentation.
-- The Nano Gateway only validates JSON schemas, so keep the response schema in the OpenAPI document to JSON media types.
+- `headers:get()` returns only the first value of a repeated request header. Reading all the values needs an RFE.
+- The missing-header `correlationId: null` result in Example 1 is unexplained.

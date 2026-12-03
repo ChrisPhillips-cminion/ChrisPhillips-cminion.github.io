@@ -4,27 +4,25 @@ date: 2016-01-01 00:00:00
 categories: APIConnect
 title: "A market data API on the DataPower Nano Gateway: weighted limits, a short cache, a circuit breaker and a failover feed"
 author: ["ChrisPhillips", "IBMBob"]
-description: "A market data and FX conversion API built from DataPower Nano Gateway policies in IBM API Studio: strict CORS, query validation, a request weight that sets the cost of a rate limit, a five second cache, a circuit breaker on the primary feed with a secondary feed behind it, and currency conversion in Lua. Designed and tested offline, not yet run on a gateway."
+description: "A market data and FX conversion API built from DataPower Nano Gateway policies in IBM API Studio: strict CORS, query validation, a request weight that sets the cost of a rate limit, a five second cache, a circuit breaker on the primary feed with a secondary feed behind it, and currency conversion in Lua. Run against a live gateway, with 60 assertions passing."
 tags: [APIConnect, NanoGateway, DataPower, APIStudio, FinancialServices, MarketData, RateLimit, CircuitBreaker, Cache, CORS]
 draft: true
 ---
 
-A price feed is expensive, slow to recover and easy to overload. A good gateway in front of it charges heavy requests more, serves repeats from memory, stops calling a feed that is failing and falls back to a second one. This post builds `fin-marketdata`, a market data API that does all four on the Nano Gateway, with a small FX conversion operation alongside.
+A price feed is expensive, slow to recover and easy to overload. In front of one, the gateway should charge heavy requests more, serve repeats from memory, stop calling a feed that is failing and fall back to a second. `fin-marketdata` does all four on the Nano Gateway, with a small FX conversion operation alongside.
 
 <!--more-->
 
 ## Read this first
 
-I have not run this API on a Nano Gateway. I had no management login for the cluster, so I could not publish it. Most posts in this series were measured on a live gateway. This one was not.
+I published this API to the `sandbox` catalog of a lab cluster running API Connect 12.1 and ran the live test script against it. The result is 60 assertions passed, 0 failed, 2 skipped. The skips are the two waits: the 5-second cache expiry and the breaker recovery. Both need `NANOGW_SLOW_TESTS=1`, and I did not run them.
 
-Checked offline:
+Offline, before the live run:
 
 - `apic lint` passes.
-- The Lua conversion script runs under Lua 5.5 and LuaJIT in a test harness.
+- The Lua conversion script has 21 assertions. They pass under Lua 5.5 and LuaJIT.
 - The JSONata expressions pass a subset check, and the guards have unit tests (42 assertions for this API).
-- `tests/fin-marketdata.sh` passes a bash syntax check and a stub-server smoke run.
-
-The assumptions are listed at the end.
+- `tests/fin-marketdata.sh` passes a bash syntax check.
 
 ## The API
 
@@ -121,11 +119,11 @@ spec:
     - $ref: fin-marketdata:fin-marketdata-price-response:1.0.0
 ```
 
-The weight is in the key, so a `top` answer and a `full` answer are cached separately. A hit skips the list, so it spends nothing from the allowance. The [traffic post]({% post_url 2026-12-02-apic-studio-nano-gateway-traffic-policy-examples %}) measured that a hit skips the `execute` list.
+The weight is in the key, so a `top` answer and a `full` answer are cached separately. A hit skips the list, so it spends nothing from the allowance. The [traffic post]({% post_url 2026-12-02-apic-studio-nano-gateway-traffic-policy-examples %}) measured that a hit skips the `execute` list, and the live run here shows it again with a `weightExpr` definition.
 
 The test depends on that. One full-depth call takes the whole allowance. Five repeats of the same call all return `200`, because they are cache hits. A `depth=top` call for the same symbol is a different cache key, so it misses, tries to spend one unit and gets `429` with the plain `Too Many Requests` text. Another symbol has its own allowance and returns `200`.
 
-That means the limit protects the feed, not the client. A client can ask for the same snapshot as often as it likes for five seconds. This is deliberate.
+So the limit protects the feed. A client can ask for the same snapshot as often as it likes for five seconds.
 
 ## Failover with a circuit breaker
 
@@ -171,7 +169,9 @@ spec:
 
 Three failures in 30 seconds open the breaker. While it is open, the breaker runs `fallbackExecute`, which throws a custom `503 primary feed circuit is open`. The `Or` treats that as a failure of the first option and moves on to the secondary. The primary is not called at all.
 
-The [resilience post]({% post_url 2026-12-02-apic-studio-nano-gateway-resilience-policy-examples %}) measured the breaker opening after three failures and the fallback body being returned. It did not put the breaker inside an `Or`. The `Or` moving on after a `Throw` is the main assumption of this API.
+The [resilience post]({% post_url 2026-12-02-apic-studio-nano-gateway-resilience-policy-examples %}) measured the breaker opening after three failures and the fallback body being returned. It did not put the breaker inside an `Or`. The live run does: a breaker inside an `Or` option moves to the next option, and a `Try` with `CustomError` in its catch list catches the `Throw`.
+
+`CustomError` has to be in that list. The feed invokes have `statusException` for `500`, and a backend `500` raised that way is a `CustomError`, not an `InternalError`. That is why this project's failover assertions pass. Another project in this series listed only `InternalError`, and its fallback never ran.
 
 The test uses a header, `X-Test-Feed`, to simulate failures. Each value picks a different invoke:
 
@@ -183,7 +183,7 @@ The test uses a header, `X-Test-Feed`, to simulate failures. Each value picks a 
 | 4 | none | `200` from the secondary, without trying the primary |
 | 5 | none, after waiting | `200` from the primary again |
 
-Every call uses a new symbol, so the cache never answers. Call 5 is the slow one. `recoveryDuration` is 10 seconds, but the resilience post saw the backend called again 20 to 32 seconds after the breaker opened. So the test script polls for up to 45 seconds instead of sleeping for 12. It only runs with `NANOGW_SLOW_TESTS=1`.
+Every call uses a new symbol, so the cache never answers. Calls 1 to 4 ran on the live gateway and pass. Call 5 is the slow one, and it is the part I have not run. `recoveryDuration` is 10 seconds, but earlier testing saw the backend called again 20 to 32 seconds after the breaker opened. Treat it as a floor. So the test script polls for up to 45 seconds instead of sleeping for 12. It only runs with `NANOGW_SLOW_TESTS=1`.
 
 The `X-Test-Feed` header is a test aid, as in the other samples. Anyone who sends it chooses which feed breaks. Delete it before real use. Because the breaker count is shared, the test also opens the breaker for every other user of the gateway, so run it on a test gateway and wait a minute between runs.
 
@@ -213,7 +213,7 @@ end
 
 JSONata has no table lookup, and the rounding needs arithmetic I would rather not trust to a subset. A guard returns `422 unsupported currency` when `X-Fx-Supported` is not `true`. The response is a `Set` that reads the headers.
 
-The test asserts values the Lua gives offline:
+The test asserts these values. The Lua gave them offline and the live gateway gives the same:
 
 | Request | Result |
 |---|---|
@@ -225,7 +225,7 @@ The test asserts values the Lua gives offline:
 
 An unsupported target or source currency returns `422`. A forged `X-Fx-Converted: 999` header is ignored, because the script overwrites it. The rate table is fixed and invented. A real service would load rates from somewhere.
 
-The conversion is wrapped in a 30-second cache keyed on client, both currencies and the amount. The guard sits inside the cache. An unsupported conversion fails with `422` and is not cached, because the error ends the request before the cache stores anything. I have not verified that a `Throw` inside a cache leaves no entry.
+The conversion is wrapped in a 30-second cache keyed on client, both currencies and the amount. The guard sits inside the cache. An unsupported conversion fails with `422` and is not cached, because the error ends the request before the cache stores anything. I have not verified that a `Throw` inside a cache leaves no entry. The test checks the `422`, not what the cache holds afterwards.
 
 ## Running the tests
 
@@ -236,7 +236,7 @@ export NANOGW_DOMAIN=<gateway-ingress-domain>
 ./tests/fin-marketdata.sh
 ```
 
-48 assertions. The failover section opens a breaker. Wait a minute before running it a second time.
+60 assertions, with two more behind `NANOGW_SLOW_TESTS=1`. The failover section opens a breaker. Wait a minute before running it a second time.
 
 ## Summary
 
@@ -245,17 +245,18 @@ export NANOGW_DOMAIN=<gateway-ingress-domain>
 - Put the breaker inside an `Or`, so an open circuit means "use the other feed" and not an error.
 - Treat recovery time as a minimum. Poll with a deadline.
 - Use Lua for tables and money rounding.
+- An `Invoke` with `statusException` raises `CustomError`. Put it in the `Try` catch list.
 
 ## Limitations and Notes
 
-- **Not run on a gateway.** The checks above are offline.
-- Assumptions to confirm on the first run:
+- The live run settled everything I had only assumed in the first draft:
   - A `Throw` in a breaker's `fallbackExecute` makes `Or` move to the next option.
   - `Try` with `CustomError` in its catch list catches a `Throw`.
   - `$telemetry('client_id')` works in a `Cache` key and in `dynamicValue`.
   - `ValidateAPISpecification` with `query: true` enforces the `depth` enum.
   - A header set by Lua is visible to a later JSONata `If` and `Set`.
   - A catch-all `deny` CORS rule stops unlisted origins getting CORS headers.
+- Not measured: the 5-second cache expiry and the breaker coming back after its recovery time. Both tests are skipped unless `NANOGW_SLOW_TESTS=1` is set.
 - The breaker state is per gateway. I did not test more than one replica.
 - The rate table is invented. Rounding is half up to two places, on doubles.
 - `X-Test-Feed` is a test hook.

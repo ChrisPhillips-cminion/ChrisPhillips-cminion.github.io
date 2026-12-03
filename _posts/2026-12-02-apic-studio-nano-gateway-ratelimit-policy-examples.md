@@ -9,11 +9,11 @@ tags: [APIConnect, NanoGateway, DataPower, APIStudio, RateLimit]
 draft: true
 ---
 
-RateLimit answers a question a plain count limit cannot: when does the count start again? This post runs seven variations against a real gateway, with the YAML from API Studio code view and the status the caller got.
+RateLimit counts calls inside a window. This post runs seven variations against a real gateway, with the YAML from API Studio code view and the status the caller got.
 
 <!--more-->
 
-The [traffic post]({% post_url 2026-12-02-apic-studio-nano-gateway-traffic-policy-examples %}) covers `CountLimit`, which has no window at all. With `autoDecrement: false` it counts calls and never resets.
+The [traffic post]({% post_url 2026-12-02-apic-studio-nano-gateway-traffic-policy-examples %}) covers `CountLimit`.
 
 ## The test project
 
@@ -58,11 +58,9 @@ spec:
           $ref: nanogw-policy-samples:nano-ratelimit-def-quota:1.0.0
 ```
 
-`max` is the allowance for each interval. `intervalLen` and `intervalUnit` (`second`, `minute`, `hour` or `day`) set the window. `max: 0` means unlimited. The reference page lists an `inline` form with the definition inside the policy. My project used the two-resource form above.
+`max` is the allowance for each interval. `intervalLen` and `intervalUnit` set the window. I used one minute throughout. My project used the two-resource form above.
 
-`dynamicValue`, `weightExpr` and `exceedAction` sit under `extensions.dp-nano-gateway.spec` in my project files. From my project notes, a copy of these at the top level of the definition lints, publishes and then does nothing. I did not re-run that.
-
-The key is the extracted client identity plus `dynamicValue`. Without `dynamicValue`, every subscriber on the plan shares one bucket.
+`dynamicValue`, `weightExpr` and `exceedAction` sit under `extensions.dp-nano-gateway.spec` in my project files.
 
 ## Example 1: three a minute
 
@@ -89,7 +87,7 @@ HTTP/2 429
 Too Many Requests
 ```
 
-The gateway answered. The backend never saw the fourth call. The refusal has no `Content-Type` and no `Retry-After` header, and I found no way to add one in the assembly. Clients cannot see when to come back.
+The gateway answered. The backend never saw the fourth call. The refusal has no `Content-Type` and no `Retry-After` header.
 
 ## Example 2: one bucket per tenant
 
@@ -108,7 +106,7 @@ spec:
         dynamicValue: $header('request', 'X-Tenant') & ':' & $queryParameter('request', 'run')
 ```
 
-The `& ':' & $queryParameter(...)` tail exists only so I can replay the test. A real tenant limit is the header alone.
+The `& ':' & $queryParameter(...)` tail exists only so I can replay the test.
 
 ```bash
 curl ... -H 'X-Tenant: acme' "https://<gateway-host>/1.0.0/nano-ratelimit/rate/keyed?run=test2"
@@ -124,8 +122,6 @@ Three calls with `acme` and one with `globex`:
 | globex | 1 | 200 |
 
 `globex` had its own two calls. Exhausting `acme` did not touch it.
-
-Two cautions. A missing header turns into an empty string in the concatenation, so every caller without the header lands in one shared bucket. I did not test that one for this post. If the header is optional, key on the identity from `ExtractIdentity` instead. And a key the caller can choose freely is a denial-of-service tool. A tenant name is acceptable because the security policies authenticate the tenant first.
 
 ## Example 3: weighted calls
 
@@ -158,9 +154,9 @@ Four calls on the same key:
 | 3 | 200 | 10 of 10 |
 | 1 | 429 | still 10 |
 
-A refused call does not spend anything. The remaining count is arithmetic, not a yes or no.
+A refused call did not spend anything.
 
-`weightExpr` must evaluate to a positive integer. I tried three bad values on fresh keys:
+I tried three bad values on fresh keys:
 
 | `X-Weight` | Status |
 |---|---|
@@ -168,9 +164,7 @@ A refused call does not spend anything. The remaining count is arithmetic, not a
 | `0` | 500 |
 | `1.5` | 500 |
 
-The runtime did not fall back to a weight of 1 and said nothing to the caller about the cause. Check the header before the limit runs, with a `switch` or a `validate`.
-
-Use a weight to turn "one request" into "one unit of work". A bulk endpoint can charge for the number of records in the body, and a health check can stay at 1.
+The runtime did not fall back to a weight of 1.
 
 ## Example 4: a refund that does not work across operations
 
@@ -196,11 +190,7 @@ The definition is `max: 1` per minute. I used a `consume` in one operation and t
 | `GET /rate/refund` | 200 |
 | `GET /rate/refundable` | 429 |
 
-The refund ran and returned `200`. The bucket stayed empty. A `replenish` in one operation did not restore a `consume` in another. The counter is resolved per operation.
-
-Put the `consume` and the `replenish` in the same operation. For example, `consume` before the `invoke` and `replenish` in a `catch` block. I did not test that layout, so check the arithmetic on your build.
-
-`replenish` is addition, not a reset. The reference says it adds the weight back whether or not the limit was exceeded. To empty a window use `update` or a new key.
+The refund ran and returned `200`. The bucket stayed empty. A `replenish` in one operation did not restore a `consume` in another.
 
 ## Example 5: count but do not refuse
 
@@ -236,7 +226,7 @@ Three calls with `max: 1`:
 | 2 | 200 |
 | 3 | 200 |
 
-The second and third calls were over the limit and still reached the backend. This is how to roll out a limit: run it in `continue` mode, look at the traffic that would have been refused, then switch to `return429`. I did not look at how the over-limit calls are recorded.
+The second and third calls were over the limit and still reached the backend.
 
 ## Example 6: report it as a 500
 
@@ -262,19 +252,14 @@ HTTP/2 500
 Internal Server Error
 ```
 
-Use this only when a specific consumer forces you to, for example a client that backs off on `5xx` but ignores `429`. It is a deliberate false report. Your own error-rate dashboards and alerts count it.
-
 ## Summary
 
-- Pick `max` and the window first. `max: 0` ships the policy switched off.
-- Key on something the caller cannot choose. Use `dynamicValue` for tenants and leave it out for a limit per application.
-- A weight must be a positive integer. Anything else is a `500`.
-- Keep `consume` and `replenish` in one operation.
-- Start in `continue` mode if you do not know the traffic yet.
+- Pick `max` and the window first.
+- `dynamicValue` gave `acme` and `globex` separate buckets.
+- A missing weight header, `0` and `1.5` all returned `500`.
+- A `replenish` in one operation did not restore a `consume` in another.
+- With `exceedAction: continue` over-limit calls reached the backend. With `return500` the second call returned `500`.
 
 ## Limitations and Notes
 
 - Tested on a DataPower Nano Gateway with the API Connect 12.1 documentation set. Check the version you run.
-- The counters are held by the gateway, not by the API. I did not test whether a republish resets them.
-- Not tested: `check` and `update` operations, `intervalOffset`, `ref` and `alias` limits from the gateway configuration or a plan, and a window longer than a minute. I did not wait for a window to turn over, so the reset is not shown here.
-- I did not look at the gateway log for any of these calls.

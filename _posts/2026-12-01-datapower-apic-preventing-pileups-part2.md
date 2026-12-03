@@ -9,17 +9,17 @@ tags: [APIConnect, DataPower, Timeout, Invoke, Performance, Gateway, GatewayExte
 draft: true
 ---
 
-In [Part 1]({% post_url 2026-12-01-datapower-apic-invoke-timeouts %}), we looked at why the invoke timeout doesn't stop slow backends from holding open connections. If the invoke timeout won't protect DataPower from a pileup, what does?
+[Part 1]({% post_url 2026-12-01-datapower-apic-invoke-timeouts %}) showed that the invoke timeout does not stop slow backends holding connections open on DataPower. This part covers what does.
 
 <!--more-->
 
-When a backend slows from 100 milliseconds to 30 seconds under heavy load, incoming client traffic does not pause. If you receive 200 requests per second, you go from holding 20 concurrent transactions in memory to holding 6,000. DataPower exhausts its memory buffers, triggers throttle mechanisms, and can restart.
+When a backend slows from 100 milliseconds to 30 seconds under heavy load, client traffic does not pause. At 200 requests per second, you go from holding 20 concurrent transactions in memory to holding 6,000. DataPower exhausts its memory buffers, starts throttling, and can restart.
 
-To prevent pileups, you need a coordinated timeout hierarchy and strict concurrency boundaries.
+You need a timeout hierarchy and a concurrency cap.
 
 ## The timeout hierarchy rule
 
-Every layer in your traffic path must have a shorter timeout than the layer outside it.
+Every layer in the traffic path needs a shorter timeout than the layer outside it.
 
 ```text
 [Client / App]
@@ -37,21 +37,21 @@ Every layer in your traffic path must have a shorter timeout than the layer outs
 [Backend Service SLA] (e.g. 500ms)
 ```
 
-If your backend invoke timeout is 60 seconds but your Ingress controller cuts connections at 30 seconds, DataPower continues processing and buffering a backend transaction for 30 seconds after the client has already left. This ties up gateway memory unnecessarily.
+If your backend invoke timeout is 60 seconds but your ingress controller cuts connections at 30 seconds, DataPower keeps processing and buffering the backend transaction for 30 seconds after the client has gone. That holds gateway memory for nothing.
 
-### The rule: Fail fast on the backend
+### Fail fast on the backend
 
-Set your assembly `invoke` timeout to the maximum acceptable backend latency — not the gateway maximum. If your backend SLA is 500ms and anything over 5 seconds is a failure, set `timeout: 5` on the invoke policy. 
+Set the assembly `invoke` timeout to the maximum acceptable backend latency, not the gateway maximum. If your backend SLA is 500ms and anything over 5 seconds is a failure, set `timeout: 5` on the invoke policy.
 
-Do not give a failing backend 60 or 120 seconds to hold open connections on your gateway.
+Do not give a failing backend 60 or 120 seconds to hold connections open on your gateway.
 
 ## Tuning gateway timeouts via gateway extension
 
-The API Connect UI exposes the invoke policy timeout, but global gateway timeout properties — such as frontside idle timeouts and backend persistent connection boundaries — require a gateway extension (`gwd_extension`).
+The API Connect UI exposes the invoke policy timeout. Global gateway timeouts, such as frontside idle timeouts and backend persistent connection limits, need a gateway extension (`gwd_extension`).
 
 IBM provides a reference implementation in [Creating a gateway extension to tune timeout settings for API Gateway](https://www.ibm.com/support/pages/ibm-api-connect-configuration-example-creating-gateway-extension-tune-timeout-settings-api-gateway).
 
-Here is a sample `gwd_extension` snippet that tunes the API Gateway object:
+This `gwd_extension` snippet tunes the API Gateway object:
 
 ```json
 {
@@ -68,21 +68,21 @@ Here is a sample `gwd_extension` snippet that tunes the API Gateway object:
 ```
 
 In the DataPower `api-gateway` object:
-- `front-timeout` — how long an idle frontside client connection remains open before DataPower closes the socket.
-- `gateway-timeout` — the overall maximum duration the gateway allows for an API call to finish processing.
-- `persistent-timeout` — how long DataPower maintains an idle persistent HTTP connection in the pool.
+- `front-timeout` is how long an idle frontside client connection stays open before DataPower closes the socket.
+- `gateway-timeout` is the maximum time the gateway allows for an API call to finish processing.
+- `persistent-timeout` is how long DataPower keeps an idle persistent HTTP connection in the pool.
 
-> **Warning:** Caution is recommended when tuning these values to higher values as it will make the Gateway hold the transaction in memory longer and affects all transactions running through the API Gateway.
+> **Warning:** Raising these values makes the gateway hold transactions in memory for longer, and it affects every transaction through the API Gateway.
 
-Increasing timeout numbers does not solve latency issues. It forces DataPower to reserve buffers and file descriptors for longer across every tenant API sharing that gateway service.
+Higher timeouts do not fix latency. DataPower reserves buffers and file descriptors for longer, across every API sharing that gateway service.
 
 ## Capping concurrency to stop the queue
 
-Timeouts handle individual stuck calls. If a backend slows down under heavy traffic, you need concurrency limits so requests don't queue up in gateway memory.
+Timeouts deal with individual stuck calls. When a backend slows under heavy traffic, concurrency limits stop requests queuing in gateway memory.
 
-When a backend is struggling, DataPower should reject excess traffic immediately rather than buffering thousands of active connections.
+DataPower should reject excess traffic immediately rather than buffer thousands of active connections.
 
-You can enforce concurrency limits in the assembly using an `assembly-rate-limit` or concurrency policy:
+Enforce the limit in the assembly with an `assembly-rate-limit` or concurrency policy:
 
 ```yaml
 - rate-limit:
@@ -96,19 +96,18 @@ You can enforce concurrency limits in the assembly using an `assembly-rate-limit
         is-concurrency: true
 ```
 
-When concurrent in-flight requests to that backend hit 50, DataPower rejects subsequent requests with HTTP 429 / 503 instead of allocating more memory buffers. The backend is protected from overwhelming traffic, and the gateway remains healthy for other APIs.
+When concurrent in-flight requests to that backend reach 50, DataPower rejects further requests with HTTP 429 / 503 instead of allocating more memory buffers. The backend is shielded from the traffic and the gateway stays healthy for other APIs.
 
 ## Limitations and Notes
 
-- Raising frontside or backend timeouts increases the potential memory footprint per transaction during an incident. Always tune downward to fail fast, not upward to mask backend delays.
-- Concurrency limits require shared state across the gateway peering group. Keep your gateway peering configuration tuned and healthy.
-- If backends stream large payloads with chunked transfer encoding, combine strict invoke timeouts with response payload size limits to cap buffer consumption.
-- When calling local sidecars or services over `localhost`/`127.0.0.1`, remember that disabling persistence forces a new TCP handshake on each request and can lead to ephemeral port exhaustion at high transaction rates. Unless your application cannot tolerate an occasional race failure, keep persistence enabled.
+- Raising frontside or backend timeouts increases the memory held per transaction during an incident. Tune downward to fail fast.
+- Concurrency limits need shared state across the gateway peering group, so keep the peering configuration healthy.
+- If backends stream large payloads with chunked transfer encoding, pair strict invoke timeouts with response payload size limits to cap buffer use.
+- On `localhost`/`127.0.0.1` calls to sidecars, disabling persistence forces a new TCP handshake on each request and can lead to ephemeral port exhaustion at high rates. Keep persistence enabled unless your application cannot tolerate the occasional race failure.
 
 ## Summary
 
-To stop slow backends from causing DataPower pileups:
-1. Align the timeout hierarchy so inner layers fail faster than outer layers.
-2. Tighten `invoke` policy timeouts to fail fast when backends exceed their SLAs.
-3. Apply concurrency caps so slowing backends do not exhaust gateway memory.
-4. Never increase global gateway timeouts to mask slow backends — it extends transaction lifetimes in memory and impacts every API sharing that gateway service.
+1. Make inner layers time out sooner than outer layers.
+2. Set `invoke` timeouts to the backend SLA so slow calls fail fast.
+3. Add a concurrency cap so a slow backend cannot exhaust gateway memory.
+4. Do not raise global gateway timeouts to mask a slow backend. It keeps transactions in memory for longer and affects every API on that gateway service.

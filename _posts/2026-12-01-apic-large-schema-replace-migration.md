@@ -9,7 +9,7 @@ tags: [APIConnect, DataPower, Schema, Replace, Migration, APIGateway, DR]
 draft: true
 ---
 
-Take an API whose JSON and XSD schemas are so large that DataPower needs 15 minutes or more to compile them. That one fact causes two separate problems, and each needs its own fix.
+An API with JSON and XSD schemas large enough that DataPower needs 15 minutes or more to compile them has two separate problems. Each needs its own fix.
 
 <!--more-->
 
@@ -26,9 +26,9 @@ The two fixes do not depend on each other. Use both.
 
 ## Problem 1: publishing a new version
 
-Publish a changed schema in place and the gateway compiles it while consumers are live. A change of one field costs the same 15 minutes as a rewrite of all of it, and for those 15 minutes the API is the problem.
+Publish a changed schema in place and the gateway compiles it while consumers are live. A change to one field costs the same 15 minutes as a rewrite of the whole schema.
 
-The fix is to move the wait to a time when nobody is waiting on it.
+The fix is to do the compile while nobody is waiting for it.
 
 ### Step 1: Publish the new version alongside the old one
 
@@ -49,7 +49,7 @@ Both versions can run side by side on the same base path. The gateway routes by 
 
 ### Step 2: Cut over with replace
 
-Replace is the reason this works. The compile happens when you publish, so by the time you run the replace, the new version is already compiled and tested. No consumer is exposed to the wait.
+The compile happens when you publish. By the time you run the replace, the new version is already compiled and tested, and no consumer sees the wait.
 
 The command takes the replacement Product as its argument. The mapping file holds the URL of the Product being replaced.
 
@@ -101,7 +101,7 @@ Put the large-schema API on a dedicated gateway service, backed by its own DataP
 
 In Cloud Manager, register a new gateway service in the topology. In API Manager, add it to the catalog where the API is published. Then publish the Product to that gateway service only.
 
-What this buys you:
+This gives you:
 
 - A restart of the large-schema pods blocks only that API.
 - In a DR failover, every other API comes back at normal speed. Only the large API waits for its compile.
@@ -109,11 +109,11 @@ What this buys you:
 
 The cost is another set of DataPower pods. It is worth it.
 
-A dedicated gateway service does not make the compile faster. It stops everyone else paying for it. Run at least two pods and restart them one at a time, so a compiled copy is always serving.
+The compile takes the same time on a dedicated gateway service. The other APIs just stop waiting for it. Run at least two pods and restart them one at a time, so a compiled copy is always serving.
 
 ## Summary
 
-Treat these as two problems. Publish each new schema version alongside the old one and use `products:replace` to cut over once the compile has finished and the testing is done. Put the large API on its own gateway service so a restart or a DR failover only delays that one API.
+Publish each new schema version alongside the old one and use `products:replace` to cut over once the compile has finished and the testing is done. Put the large API on its own gateway service, so a restart or a DR failover only delays that one API.
 
 ## Limitations and Notes
 

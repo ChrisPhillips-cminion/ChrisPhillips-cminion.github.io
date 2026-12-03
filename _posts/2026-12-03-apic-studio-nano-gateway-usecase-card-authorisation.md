@@ -4,27 +4,46 @@ date: 2016-01-01 00:00:00
 categories: APIConnect
 title: "Card authorisation on the DataPower Nano Gateway: Luhn, risk scoring, a weighted limit and a stand-in fallback"
 author: ["ChrisPhillips", "IBMBob"]
-description: "A card authorisation API built from DataPower Nano Gateway policies in IBM API Studio: Luhn and expiry checks in Lua, a risk score that sets the weight of a rate limit, CVV removal and PAN redaction, a retry and a stand-in approval when the engine is down. Designed and tested offline, not yet run on a gateway."
+description: "A card authorisation API built from DataPower Nano Gateway policies in IBM API Studio: Luhn and expiry checks in Lua, a risk score that sets the weight of a rate limit, CVV removal and PAN redaction, a retry and a stand-in approval when the engine is down. The first live run hit a stale debug build and exposed a wrong error type. The fixed source has not been re-run."
 tags: [APIConnect, NanoGateway, DataPower, APIStudio, Banking, Cards, Fraud, Lua, RateLimit, Retry, Redact]
 draft: true
 ---
 
-A card authorisation has two jobs that pull in different directions. Decline anything that looks like fraud, and approve anything you can when the authorisation engine is down. This post builds `bank-cardfraud`, one `POST /authorisations` operation that does both on the Nano Gateway.
+A card authorisation API has to decline anything that looks like fraud and approve what it can when the authorisation engine is down. `bank-cardfraud` is one `POST /authorisations` operation that does both on the Nano Gateway.
 
 <!--more-->
 
 ## Read this first
 
-I have not run this API on a Nano Gateway. I had no management login for the cluster, so I could not publish it. Most posts in this series were measured on a live gateway. This one was not.
+I ran the live test script against the revision of this API that was published to the `sandbox` catalog of a lab cluster running API Connect 12.1. It passed 38 of 65 assertions and failed 27. Those 27 are not a verdict on this post's YAML, and I want to be exact about why.
 
-Checked offline:
+The published revision was not the source in the project folder. It was a debug build. It approved a card that fails the Luhn check:
+
+```
+POST /authorisations  {"card":{"pan":"4111111111111112",...}}   ->  200 APPROVED
+```
+
+and the `200` body carried the scaffolding that had been used to debug it:
+
+```json
+{"decision":"APPROVED","card":{},"upstream":{"cvvSeen":false,"dbg":[]}}
+```
+
+That revision had three `Set` policies writing variables where the guards, `Remove` and `Redact` belong, and a response that read the variables back with `$variable()`. The reads came back empty, so the debugging aid told its author nothing. The API still answered `200`, so a smoke test would have called it healthy.
+
+Two things to take from that:
+
+- Nothing in `apic lint`, `apic build` or the publish compares what is serving with what is in your folder. The live matrix is the only check that the code you are reading is the code that answers. When a live assertion fails in a way the source cannot explain, suspect the revision before the policy.
+- Don't leave a debug scaffold in a project. If you need to see an intermediate value, write it into a response field with `$header('request', ...)`, which is the path this series has proved, and delete it before you publish. The `$variable()` reads in that revision showed nothing.
+
+The source in the folder is correct (guards, `Remove` and `Redact` wired, no `dbg`), and it also has a second fix, in [the retry section](#retry-then-stand-in). I had no management session to republish, so the fixed revision has not been run. Everything below describes the fixed source. On a clean run I expect all 65 assertions to pass. I have not seen that.
+
+Offline, which does cover the fixed source:
 
 - `apic lint` passes.
-- The Lua script runs under Lua 5.5 and LuaJIT in a test harness.
+- The Lua script has 48 assertions. They pass under Lua 5.5 and LuaJIT.
 - The JSONata expressions pass a subset check, and the guard expressions have unit tests (42 assertions for this API).
-- `tests/bank-cardfraud.sh` passes a bash syntax check and a stub-server smoke run.
-
-Not checked: how the gateway runs any of it. The assumptions are listed at the end.
+- `tests/bank-cardfraud.sh` passes a bash syntax check.
 
 ## What the API does
 
@@ -126,7 +145,7 @@ The test sends a number that fails Luhn, a number made of letters, an expired ca
 
 ## A rate limit whose cost depends on the risk
 
-Six units a minute per card. A low-risk authorisation costs 1. A medium one costs 3. A card making medium-risk requests runs out after two, and a card making ordinary ones after six.
+Each card gets six units a minute. A low-risk authorisation costs 1 and a medium one costs 3. A card making medium-risk requests runs out after two. A card making low-risk requests runs out after six.
 
 ```yaml
 kind: RateLimitDef
@@ -196,6 +215,7 @@ spec:
         - InternalError
         - ConnectionError
         - TimeoutError
+        - CustomError
       execute:
         - $ref: bank-cardfraud:bank-cardfraud-stand-in-switch:1.0.0
 ---
@@ -207,6 +227,7 @@ spec:
     - InternalError
     - ConnectionError
     - TimeoutError
+    - CustomError
   execute:
     - $ref: bank-cardfraud:bank-cardfraud-engine-switch:1.0.0
 ---
@@ -220,9 +241,11 @@ spec:
     - $ref: bank-cardfraud:bank-cardfraud-throw-unavailable:1.0.0
 ```
 
-An amount of 30 or less is approved in stand-in mode, with `"mode": "STAND_IN"`. Anything larger returns `503 authorisation service unavailable`. A small purchase approved offline is a business decision many card schemes make. A large one is not.
+An amount of 30 or less is approved in stand-in mode, with `"mode": "STAND_IN"`. Anything larger returns `503 authorisation service unavailable`. Many card schemes approve a small purchase offline as a business decision. They do not treat a large one the same way.
 
-The [resilience post]({% post_url 2026-12-02-apic-studio-nano-gateway-resilience-policy-examples %}) showed that an `Invoke` needs `statusException` for a `500` to count as an error, so all three engine invokes have `statusException: pattern '500'`.
+All three engine invokes have `statusException: pattern '500'`, as in the [resilience post]({% post_url 2026-12-02-apic-studio-nano-gateway-resilience-policy-examples %}), so a `500` from the engine counts as an error.
+
+`CustomError` is in both lists for a reason my first version missed. An `Invoke` with `statusException` raises `CustomError`, not `InternalError`. A `Retry` that lists only `InternalError`, `ConnectionError` and `TimeoutError` retries nothing, and a `Try` that lists only those catches nothing. The caller would get a `500` and never reach the stand-in. I measured that on the claims API in this series, where the outage path returned `500 Internal Server Error` and the documented `202` never came. The market data API listed `CustomError` all along, and its failover assertions pass. This API had the same mistake as the claims one, and I have only fixed it in the source.
 
 To test failures without a broken engine, the policy has a hook. A request header `X-Test-Engine` selects a different invoke:
 
@@ -240,26 +263,28 @@ export NANOGW_DOMAIN=<gateway-ingress-domain>
 ./tests/bank-cardfraud.sh
 ```
 
-44 assertions, with fresh card numbers each run (the helper builds numbers that pass Luhn). The weighted allowance tests use their own cards, so the script can be run again straight away.
+65 assertions, with fresh card numbers each run (the helper builds numbers that pass Luhn). The weighted allowance tests use their own cards, so the script can be run again straight away. Against the stale debug build 38 pass and 27 fail. That includes the Luhn, expiry and risk assertions, which is how the debug build showed itself.
 
 ## Summary
 
 - Compute risk once, in Lua, and let later policies read it. The same score drives the decline and the cost of the rate limit.
 - Put the decline before the rate limit, so a declined request is free.
 - Never copy a card number into a header. Keep the BIN and last four.
-- A `Try` with a `Retry` inside is a retry-then-degrade pattern. The catch is where the business decision lives, and it can differ by amount.
-- Test hooks that change the route belong in samples, not in production policies.
+- A `Try` with a `Retry` inside retries, then degrades. The business decision sits in the catch, and it can differ by amount.
+- Keep test hooks that change the route out of production policies.
+- An `Invoke` with `statusException` raises `CustomError`. List it in every `Retry` and `Try` that handles a backend failure.
+- What is serving is not the folder you are reading. Run the live matrix after every publish.
 
 ## Limitations and Notes
 
-- **Not run on a gateway.** The checks above are offline.
-- Assumptions to confirm on the first run:
+- The fixed source has not been run on a gateway. The last live run was against a stale revision, and 38 of 65 assertions passed on it.
+- Assumptions to confirm on the first run of the fixed source:
   - `Try` catches an error that a `Retry` gave up on.
   - `$gtid()` is the same on the second attempt, so the `flaky` hook sees one key.
   - `Invoke` forwards the `POST` body to the engine, and the redacted PAN shows as `*****`. I measured `Redact` in the shape post, but not after a `Lua` step.
-  - A header set by Lua is visible to a later JSONata `If`, and to `weightExpr` and `dynamicValue`.
+  - A header set by Lua is visible to a later JSONata `If`, and to `weightExpr` and `dynamicValue`. Other APIs in this series passed this live, but this one has not.
   - `weightExpr` and `dynamicValue` can read request headers.
-  - A catch-all `deny` CORS rule leaves unlisted origins without CORS headers.
+  - A catch-all `deny` CORS rule leaves unlisted origins without CORS headers. The open banking and market data APIs passed this live.
 - The risk score is invented for the demonstration. It is not a fraud model.
 - The expiry check uses the gateway's clock and time zone.
 - The stand-in approval has no record of the amount spent. A real stand-in needs a ceiling per card.
