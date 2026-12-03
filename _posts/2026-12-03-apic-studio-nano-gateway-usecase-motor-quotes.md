@@ -4,27 +4,27 @@ date: 2016-01-01 00:00:00
 categories: APIConnect
 title: "A motor insurance quote API on the DataPower Nano Gateway: eligibility, rating in Lua and a plain text policy schedule"
 author: ["ChrisPhillips", "IBMBob"]
-description: "A motor insurance quote API built from DataPower Nano Gateway policies in IBM API Studio: appetite rules and premium rating in Lua, a quote cache, a load-balanced quote store with a fallback, and a policy schedule rendered by a Handlebars template. Designed and tested offline, not yet run on a gateway."
+description: "A motor insurance quote API built from DataPower Nano Gateway policies in IBM API Studio: appetite rules and premium rating in Lua, a quote cache, a load-balanced quote store with a fallback, and a policy schedule rendered by a Handlebars template. Run against a live gateway, with 83 assertions passing."
 tags: [APIConnect, NanoGateway, DataPower, APIStudio, Insurance, Lua, Cache, LoadBalancer, Handlebars]
 draft: true
 ---
 
-An insurer's quote service has two kinds of rule. Appetite rules say whether the company will quote at all. Rating rules say how much. This post builds `ins-motorquotes`, a motor quote API on the Nano Gateway that does both, with a plain text policy schedule as a second operation.
+An insurer's quote service has two kinds of rule. Appetite rules decide whether the company will quote at all, and rating rules decide how much. `ins-motorquotes` is a motor quote API on the Nano Gateway that does both, with a plain text policy schedule as a second operation.
 
 <!--more-->
 
 ## Read this first
 
-I have not run this API on a Nano Gateway. I had no management login for the cluster, so I could not publish it. Most posts in this series were measured on a live gateway. This one was not.
+I published this API to the `sandbox` catalog of a lab cluster running API Connect 12.1 and ran the live test script against it. The result is 83 assertions passed, 0 failed, 1 skipped. The skip is the 61-second cache expiry wait, which needs `NANOGW_SLOW_TESTS=1`.
 
-Checked offline:
+Offline, before the live run:
 
 - `apic lint` passes.
-- Both Lua scripts run under Lua 5.5 and LuaJIT in a test harness, with assertions on the premiums in the pricing table below.
-- The JSONata expressions pass a subset check, and the guards have unit tests.
-- `tests/ins-motorquotes.sh` passes a bash syntax check and a stub-server smoke run.
+- Both Lua scripts have 47 assertions between them, including the premiums in the pricing table below. They pass under Lua 5.5 and LuaJIT.
+- The JSONata expressions pass a subset check, and the guards have unit tests (57 assertions for this API).
+- `tests/ins-motorquotes.sh` passes a bash syntax check.
 
-The premiums in this post come from running the Lua offline. They are not responses from a gateway. The assumptions are listed at the end.
+The premiums in this post were first computed by running the Lua offline. The live gateway returned the same numbers.
 
 ## The API
 
@@ -139,7 +139,7 @@ The reference quote: a 35-year-old, comprehensive, a vehicle worth 10,000 and a 
 - Factor 100%, discount 6%, so 500 × 0.94 = 470.00 a year.
 - Monthly: 470 × 1.1 / 12 = 43.08.
 
-The test script asserts a table of these. They are the values my offline run produces, and a gateway run should produce the same:
+The test script asserts a table of these. The offline run and the live gateway agree on every value:
 
 | Change from the reference quote | Annual premium |
 |---|---|
@@ -155,7 +155,11 @@ The test script asserts a table of these. They are the values my offline run pro
 | 100 excess | 485.00 |
 | 500 excess | 450.00 |
 
-The factor is a whole-number percentage, which keeps the arithmetic simple. Lua numbers are doubles, and the offline run uses doubles too, but I have not checked the gateway's rounding.
+The factor is a whole-number percentage, which keeps the arithmetic simple. Lua numbers are doubles. The live gateway rounds the same way as the offline run, including `582.8` and the referred quote below.
+
+A risky case is in the test as well: age 19, a licence of one year, two convictions, two claims and a vehicle worth 80,000. It prices at `3128.7`, over 2,500, so the status is `REFERRED` and not `QUOTED`.
+
+The rating script also writes the cover to a header, `X-Cover`. That is not decoration. The `LoadBalancer` further down consumes the request body, so by the time the response is built `$body('request').cover` is null. JSONata leaves a null member out, so the response simply has no `cover` field. There is no error and no warning, and it looks like a schema problem. The response reads `$header('request', 'X-Cover')` instead, and the live run confirms `cover` comes back as `comprehensive`. Anything you need after a body-consuming policy has to be copied out before it.
 
 ## Cache the quote for a minute
 
@@ -205,7 +209,7 @@ spec:
           ...
 ```
 
-A `Set` records `storedBy` from the answer's `instance`. The test makes six quotes with different vehicles and expects at least two different values of `storedBy`. The earlier [resilience post]({% post_url 2026-12-02-apic-studio-nano-gateway-resilience-policy-examples %}) measured round robin on a real gateway. This one uses `output: core` on a `LoadBalancer` in a project I have not published.
+A `Set` records `storedBy` from the answer's `instance`. The test makes six quotes with different vehicles and expects at least two different values of `storedBy`. The live run passes, so `output: core` works on a `LoadBalancer` and the body can be parsed after it.
 
 The store is wrapped in `Try`. If it fails, the quote is still returned:
 
@@ -221,13 +225,16 @@ spec:
         - InternalError
         - ConnectionError
         - TimeoutError
+        - CustomError
       execute:
         - $ref: ins-motorquotes:ins-motorquotes-set-stored-none:1.0.0
 ```
 
 The catch sets `storedBy` to `unavailable`. The premium and everything else are unaffected. A quote that cannot be recorded can be recomputed later, so I would rather answer the customer. For a bound policy you would not make that choice.
 
-To test the failure there is a hook: `X-Test-Store: down` makes a `Switch` call `/fail` instead of the pool. It is a test aid. Anyone who sends the header can force the fallback, and it should not exist in anything real. The test expects `200`, `storedBy` of `unavailable` and a premium of 470.
+`CustomError` is in the list on purpose. An `Invoke` with `statusException` for `500` turns a backend `500` into a `CustomError`, not an `InternalError`. A catch that lists only `InternalError`, `ConnectionError` and `TimeoutError` never fires, and the caller gets a `500`. The same applies to `retryOn` in a `Retry`. Name `CustomError` in both whenever the failure you are handling is a backend status.
+
+To test the failure there is a hook: `X-Test-Store: down` makes a `Switch` call `/fail` instead of the pool. It is a test aid. Anyone who sends the header can force the fallback, and it should not exist in anything real. The test expects `200`, `storedBy` of `unavailable` and a premium of 470, and it passes on the live gateway.
 
 ## The policy schedule: Handlebars
 
@@ -258,9 +265,11 @@ spec:
 ```
 {% endraw %}
 
-Three braces switch off HTML escaping. A plain text document should show `O'Brien & Sons <Ltd>` as typed, not `O&#x27;Brien &amp; Sons &lt;Ltd&gt;`. The test sends that name and expects it back unchanged. See the [Handlebars post]({% post_url 2026-12-02-apic-studio-nano-gateway-parse-set-handlebars-policy-examples %}) for how the policy works. Whether the gateway's Handlebars supports triple braces is an assumption.
+Three braces switch off HTML escaping. A plain text document should show `O'Brien & Sons <Ltd>` as typed, not `O&#x27;Brien &amp; Sons &lt;Ltd&gt;`. The test sends that name and expects it back unchanged, and it does on the live gateway. See the [Handlebars post]({% post_url 2026-12-02-apic-studio-nano-gateway-parse-set-handlebars-policy-examples %}) for how the policy works.
 
 A `Set` then writes `Content-Type: text/plain; charset=utf-8` on the response. The test checks the header.
+
+One trap is in the OpenAPI document, not the policies. It is tempting to describe the `text/plain` response with `schema: {type: string}`. Don't. The runtime refuses a non-JSON response schema (`Improper type found for Non-JSON schema`), and then every operation of the API answers `503`. `apic lint` and `apic build` both accept it, so nothing warns you before the publish. Document the response with an `example` and no schema, as this project does.
 
 ## Running the tests
 
@@ -271,25 +280,28 @@ export NANOGW_DOMAIN=<gateway-ingress-domain>
 ./tests/ins-motorquotes.sh
 ```
 
-41 assertions covering access, the happy path, the pricing table, every appetite boundary, the cache, the load balancer, the outage, validation and the schedule. Set `NANOGW_SLOW_TESTS=1` to include the 61-second wait that proves the cache expires.
+83 assertions covering access, the happy path, the pricing table, every appetite boundary, the cache, the load balancer, the outage, validation and the schedule. Set `NANOGW_SLOW_TESTS=1` to include the 61-second wait that proves the cache expires. I did not run that one.
 
 ## Summary
 
 - Appetite rules and rating rules are different jobs. Do the appetite rules first, outside the cache, in an order you can explain to a customer.
 - Express a rule the schema cannot hold, such as a licence history longer than the driver's age, as Lua that writes a header and a guard that reads it.
-- Put every field that changes the price in the cache key, and nothing else.
+- Put every field that changes the price in the cache key.
 - Use `Try` where losing a side effect is better than losing the answer.
+- An `Invoke` with `statusException` raises `CustomError`. List it in every `Try` catch and `Retry` `retryOn` that handles a backend failure.
+- A policy that consumes the request body, such as a `LoadBalancer`, takes the body away from later policies. Copy what you need to a header first.
 - Use triple braces in a Handlebars template for plain text.
+- Do not put a schema on a non-JSON response.
 
 ## Limitations and Notes
 
-- **Not run on a gateway.** The pricing table is the output of an offline run.
-- Assumptions to confirm on the first run:
+- The live run settled everything I had only assumed in the first draft:
   - A Lua-set request header is visible to a later JSONata `If`, and to a second Lua script. The rating script reads `X-Driver-Age` that the first script set.
   - `LoadBalancer` accepts `output: core` and the body can be parsed after it.
   - `Handlebars` triple braces switch off HTML escaping.
-  - `Try` catches a failed invoke inside it, and the `Set` in the catch runs.
+  - `Try` catches a failed invoke inside it, and the `Set` in the catch runs, as long as the catch lists `CustomError`.
   - `$telemetry('client_id')` works in a `Cache` key.
+- The 60-second cache expiry is not measured. That test is skipped unless `NANOGW_SLOW_TESTS=1` is set.
 - The rating tables are invented for the demonstration. They are not an actuarial model.
 - The cache is per gateway and the key has to match exactly. A change in a field that does not affect price still needs to be in the key if it can change the response.
 - The date and clock are the gateway's. A quote near midnight could be priced for the wrong age.

@@ -4,27 +4,27 @@ date: 2016-01-01 00:00:00
 categories: APIConnect
 title: "A PSD2-style open banking API on the DataPower Nano Gateway: consent, scopes, scanner blocking and page size limits"
 author: ["ChrisPhillips", "IBMBob"]
-description: "An open banking account information API built from DataPower Nano Gateway policies in IBM API Studio: strict CORS, Block rules, consent and scope guards, a Lua consent expiry check, query validation, a page size clamp and a conditional rate limit. Designed and tested offline, not yet run on a gateway."
+description: "An open banking account information API built from DataPower Nano Gateway policies in IBM API Studio: strict CORS, Block rules, consent and scope guards, a Lua consent expiry check, query validation, a page size clamp and a conditional rate limit. Run against a live gateway, with 78 assertions passing."
 tags: [APIConnect, NanoGateway, DataPower, APIStudio, Banking, OpenBanking, PSD2, CORS, Block, ValidateAPISpecification]
 draft: true
 ---
 
-In open banking the account system knows nothing about consent. A third-party provider asks for a balance, and something has to check the customer agreed. This post builds `bank-openbanking`, a PSD2-style account information API where the Nano Gateway is that something.
+In open banking the account system knows nothing about consent. A third-party provider asks for a balance, and something has to check the customer agreed. `bank-openbanking` is a PSD2-style account information API where the Nano Gateway is that something.
 
 <!--more-->
 
 ## Read this first
 
-I have not run this API on a Nano Gateway. I had no management login for the cluster, so I could not publish it. Most posts in this series were measured on a live gateway. This one was not.
+I published this API to the `sandbox` catalog of a lab cluster running API Connect 12.1 and ran the live test script against it. The result is 78 assertions passed, 0 failed, 1 skipped. The skip is the 11-second cache expiry wait, which needs `NANOGW_SLOW_TESTS=1`.
 
-What I checked offline:
+The first live run passed 51 and failed 27. All 27 had one cause, in the test script and not the API. It is the bearer token rule in [the section on forwarding the token](#forward-the-bearer-token).
+
+Offline, before the live run:
 
 - `apic lint` passes.
-- The Lua consent check runs under Lua 5.5 and LuaJIT against a test harness.
-- Every JSONata expression passes a subset check for what the gateway supports, and the guard expressions have unit tests (42 assertions for this API).
-- `tests/bank-openbanking.sh` passes a bash syntax check and a stub-server smoke run.
-
-Where I rely on gateway behaviour I have not seen, I say so, and the list of assumptions is at the end. If you can publish the project, the test script will tell you which ones were wrong.
+- The Lua consent check has 15 assertions. They pass under Lua 5.5 and LuaJIT.
+- Every JSONata expression passes a subset check for what the gateway supports, and the guard expressions have unit tests (46 assertions for this API).
+- `tests/bank-openbanking.sh` passes a bash syntax check.
 
 ## The API
 
@@ -58,7 +58,7 @@ spec:
 
 CORS is a browser control. It does nothing to `curl`. It still matters here, because a provider's web app is the likely client, and a wide-open origin lets any page in the customer's browser call the API.
 
-The test sends a preflight `OPTIONS` from the allowed origin and expects `Access-Control-Allow-Origin` to match it. It sends one from `https://other.example.test` and expects no `Access-Control-Allow-Origin` header. That second assertion depends on the catch-all `deny` rule behaving as I read the documentation. That is an assumption.
+The test sends a preflight `OPTIONS` from the allowed origin and expects `Access-Control-Allow-Origin` to match it. It sends one from `https://other.example.test` and expects no `Access-Control-Allow-Origin` header. Both pass on the live gateway, so the catch-all `deny` rule does what I read the documentation to say.
 
 ## Block: scanners and debug flags
 
@@ -83,9 +83,9 @@ spec:
       - name: admin
 ```
 
-The second has two entries of different kinds. `debug` with the value `true` is blocked. `admin` has no value, so it is a query flag. The product documentation says `queryParam` supports flags, that is keys without values. I read that as blocking the parameter whatever the value, and have not tested it.
+The second has two entries of different kinds. `debug` with the value `true` is blocked. `admin` has no value, so it is a query flag. The product documentation says `queryParam` supports flags, that is keys without values. The live test confirms it: `?admin` returns `403`, `?debug=true` returns `403` and `?debug=false` returns `200`.
 
-I wanted a regular expression for the user agents, so one rule would cover `sqlmap/*`. The version of `apic lint` I used rejects `valueType: regex` on `Block`, so these are exact matches. A scanner that changes its version string walks through. This control stops lazy tools, not a determined attacker. The test script checks that `debug=false` is not blocked, so the value match is exact.
+I wanted a regular expression for the user agents, so one rule would cover `sqlmap/*`. The version of `apic lint` I used rejects `valueType: regex` on `Block`, so these are exact matches. A scanner that changes its version string walks through. This only stops lazy tools. The test script checks that `debug=false` is not blocked, so the value match is exact.
 
 After the `Block` policies comes an `SQLInjectionFilter` on the URI. As in the [traffic post]({% post_url 2026-12-02-apic-studio-nano-gateway-traffic-policy-examples %}), that filter blocked with a `500` and missed `%20`-encoded payloads, so the test accepts `400`, `403` or `500`.
 
@@ -112,7 +112,11 @@ spec:
 
 Order matters. `$contains` on a missing header gives no result, and an `If` cannot evaluate that, so the presence check runs first. I saw that behaviour in the earlier JSONata work, not in this project. The transactions route has the same pair with `transactions`. The test calls balances with a scope of `transactions` and expects the `403` and the message.
 
+## Forward the bearer token
+
 The bearer token is checked for presence and forwarded to the account system with `SetAuthorization`, as in [the payments post]({% post_url 2026-12-03-apic-studio-nano-gateway-usecase-payments %}).
+
+`jwt: useIncoming` forwards only a token it can decode: three dot-separated base64url segments, with a header and payload that are JSON. A placeholder such as `Bearer test.jwt.token` is refused with a bare `400` before any other policy runs. The gateway does not check the signature or the expiry. It forwards them. My first test script used the placeholder, and every call that carried a bearer token failed. The script now sends a decodable, unsigned token, and the payments post has the full table of shapes I tried.
 
 ## Transform: normalise the request ID
 
@@ -156,7 +160,7 @@ spec:
 
 The counter is per account. The test makes four unattended calls expecting `200`, then a fifth expecting `429`, then a call with `PSU-IP-Address` expecting `200`.
 
-A caller can send any value in `PSU-IP-Address`, including a made-up one, and skip the limit. In production that header needs to be tied to something the gateway can trust. As written, this is a demonstration of a conditional limit, not a control.
+A caller can send any value in `PSU-IP-Address`, including a made-up one, and skip the limit. In production that header needs to be tied to something the gateway can trust. As written, it demonstrates a conditional limit and nothing more.
 
 ## Cache the balance for ten seconds
 
@@ -179,7 +183,7 @@ spec:
     - $ref: bank-openbanking:bank-openbanking-balances-response:1.0.0
 ```
 
-The key is the client and the account. The unattended limit sits outside the cache, so a cache hit still counts against the daily four. That is the right way round: the limit is about how often a provider asks, not how often the backend is called.
+The key is the client and the account. The unattended limit sits outside the cache, so a cache hit still counts against the daily four. That is the right way round, because the limit counts how often a provider asks, whatever the backend sees.
 
 The cached body includes the first caller's `requestId`. The test reads the account twice with different request IDs and expects the second answer to carry the first ID. It uses a different account and expects its own ID. That is a deliberate oddity to show what a cache hit means. The cache key is the client and account, not the consent. The guards run before the cache, so a call that fails a check never gets a cached answer. Two consents for the same client and account would share an entry, which is fine for a ten second window.
 
@@ -196,7 +200,9 @@ spec:
       query: true
 ```
 
-Bad dates, `limit=abc`, `limit=0` and `limit=5000` all return `400`. The Nano Gateway reference documents `query`, and `apic lint` accepts it. Whether it enforces `pattern`, `minimum` and `maximum` on parameters is an assumption.
+Bad dates, `limit=abc`, `limit=0` and `limit=5000` all return `400`. The live run shows that `query: true` enforces `pattern`, `minimum` and `maximum` on parameters.
+
+This route runs the validation first, ahead of the bearer check. A call with no `fromDate` and no bearer token returns `400`, not `401`. The test asserts that order.
 
 Then a date order guard. JSONata compares strings, and `YYYY-MM-DD` sorts correctly:
 
@@ -250,7 +256,7 @@ req.headers:set('X-Consent-Expiry-Status', status)
 
 Three guards read the status and return `422`: invalid, in the past, more than 90 days away. The round trip catches an impossible date such as 31 February. It compares at noon so a daylight saving change cannot move the day.
 
-The script uses `os.time` and `os.date`. I have not confirmed the Nano Gateway Lua sandbox allows them. That is the assumption I would check first for this API.
+The script uses `os.time` and `os.date`, and the Nano Gateway Lua sandbox allows both. The consent tests for 30 days, today, exactly 90 days, 91 days, yesterday and 31 February all pass on the live gateway.
 
 ## Running the tests
 
@@ -261,7 +267,7 @@ export NANOGW_DOMAIN=<gateway-ingress-domain>
 ./tests/bank-openbanking.sh
 ```
 
-76 assertions across access control, consent expiry, schema, balances, `Block`, SQL injection, the unattended limit, transactions, page size and CORS. Each run uses fresh account IDs, so it can be repeated. `NANOGW_SLOW_TESTS=1` adds the 11-second wait that proves the cache expires.
+78 assertions across access control, consent expiry, schema, balances, `Block`, SQL injection, the unattended limit, transactions, page size and CORS. Each run uses fresh account IDs, so it can be repeated. `NANOGW_SLOW_TESTS=1` adds the 11-second wait that proves the cache expires. I did not run that one, so the expiry is the only part of the cache that is not measured.
 
 ## Summary
 
@@ -270,16 +276,19 @@ export NANOGW_DOMAIN=<gateway-ingress-domain>
 - Use `ValidateAPISpecification` on the query string to push parameter rules into the OpenAPI document.
 - Use Lua for dates. JSONata cannot read a clock.
 - `Block` is an exact match. Treat it as a filter for lazy tools.
+- `SetAuthorization` with `jwt: useIncoming` needs a decodable token. A bare `400` before the assembly runs means it refused the token.
 
 ## Limitations and Notes
 
-- **Not run on a gateway.** The checks above are offline.
-- Assumptions to confirm on the first run:
+- The live run settled everything I had only assumed in the first draft:
   - `ValidateAPISpecification` with `query: true` enforces patterns and numeric ranges.
   - A catch-all `deny` CORS rule stops unlisted origins getting CORS headers.
   - The Lua sandbox allows `os.time` and `os.date`.
   - A header set by Lua is visible to a later JSONata `If`.
-  - `$telemetry('client_id')` works in a `Cache` key and `dynamicValue` works as written in the rate limit definition.
+  - `$telemetry('client_id')` works in a `Cache` key, and `dynamicValue` works as written in the rate limit definition.
+  - A `queryParam` entry in `Block` with no value blocks the flag.
+- The cache expiry after ten seconds is not measured. That test is skipped unless `NANOGW_SLOW_TESTS=1` is set.
+- The gateway decodes the bearer token and does not verify it.
 - The consent is a pair of headers sent by the caller. The gateway trusts them. A real design looks the consent up or validates a signed token.
 - The conditional rate limit can be skipped by sending any `PSU-IP-Address`.
 - `Block` matches exact values only, so the scanner list is easy to evade.

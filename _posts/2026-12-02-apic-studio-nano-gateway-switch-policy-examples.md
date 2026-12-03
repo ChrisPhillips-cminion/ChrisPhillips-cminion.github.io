@@ -9,7 +9,7 @@ tags: [APIConnect, NanoGateway, DataPower, APIStudio, Switch, JSONata]
 draft: true
 ---
 
-A switch policy runs the first case whose condition is true. That is the whole rule. This post shows it working in seven ways, with the YAML from API Studio code view and the response the gateway returned.
+A switch policy runs the first case whose condition is true. Here are seven worked examples, each with the YAML from API Studio code view and the response the gateway returned.
 
 <!--more-->
 
@@ -17,7 +17,7 @@ The companion post covers the [invoke policy]({% post_url 2026-12-02-apic-studio
 
 ## How switch works
 
-A `Switch` has a list of `cases` and an optional `otherwise`. Each case has a `condition` and an `execute` list of policies. The condition is a JSONata expression. The reference page says the switch runs "the first assembly that matched the given expressions". Cases are checked top to bottom and the first true one wins. `cases` needs at least one entry.
+A `Switch` has a list of `cases` and an `otherwise`. Each case has a `condition` and an `execute` list of policies. The condition is a JSONata expression. Cases are checked top to bottom and the first true one wins.
 
 The conditions use the JSONata functions the Nano Gateway supports. These are the ones used below:
 
@@ -28,7 +28,7 @@ The conditions use the JSONata functions the Nano Gateway supports. These are th
 | `$pathParameter(param_name)` | A path parameter from the request |
 | `$number`, `$length`, `$uppercase`, `$contains`, `$exists` | Number, string and boolean helpers |
 
-Comparison operators `=`, `!=`, `<`, `>`, `<=`, `>=` and boolean `and`, `or` are supported.
+The conditions below use the operators `=`, `>`, `>=`, `and` and `or`.
 
 ## The test project
 
@@ -46,9 +46,9 @@ The policy sequence extracts client credentials, authenticates, authorises, sets
 
 ![](/images/switch-sample.png)
 
-*(Note: the canvas view above is cut off at the bottom due to the vertical size of the full flow.)*
+*The canvas view above is cut off at the bottom because the flow is tall.*
 
-The `OperationSwitch` chooses by path and verb. Switch chooses by anything you can write in JSONata. I use `OperationSwitch` at the top and `Switch` inside each operation:
+`OperationSwitch` chooses by path and verb. `Switch` takes a JSONata condition. I use `OperationSwitch` at the top and `Switch` inside each operation:
 
 ```yaml
 kind: OperationSwitch
@@ -68,8 +68,6 @@ spec:
         - $ref: nanogw-policy-samples:nano-switch-resource:1.0.0
     # /first-match, /numeric, /strings, /headers and /nested follow the same pattern
 ```
-
-`OperationSwitch` conditions can be `verbPath`, `path`, `verb` or `operationId`.
 
 Calls look like this:
 
@@ -188,9 +186,7 @@ spec:
 | `?value=SCREAMING` | `{"matched":"upper-case","condition":"length > 0 and $uppercase(value) = value"}` |
 | `?value=hello` | `{"matched":"default-string","via":"otherwise"}` |
 
-The upper-case test compares the value with its own `$uppercase()`. The `$length() > 0` guard stops an empty value counting as upper case.
-
-Case order matters again. A long string containing `urgent` hits case 1 and is reported as `escalated`, not `too-long`.
+The upper-case test compares the value with its own `$uppercase()`.
 
 ## Example 5: request headers
 
@@ -214,7 +210,7 @@ spec:
 | `-H 'x-priority: low'` | `{"matched":"priority-low","condition":"request header x-priority exists but is not high"}` |
 | no header | `{"matched":"no-priority","via":"otherwise"}` |
 
-`$exists()` in case 2 catches any value that case 1 did not take.
+`$exists()` in case 2 caught `low`, which case 1 did not take.
 
 ## Example 6: path parameters
 
@@ -239,8 +235,6 @@ spec:
 | `/resource/gold` | `{"matched":"gold","condition":"$pathParameter(id) = gold"}` |
 | `/resource/silver` | `{"matched":"silver","condition":"$pathParameter(id) = silver"}` |
 | `/resource/bronze` | `{"matched":"standard","via":"otherwise"}` |
-
-The reference page shows the same function with a different parameter name: `$pathParameter("courierScac") = 'INPT'`.
 
 ## Example 7: a switch inside a switch
 
@@ -278,24 +272,10 @@ spec:
 | `?primary=outer` | `{"matched":"outer","via":"outer switch case 2","condition":"primary = outer"}` |
 | `?primary=zzz` | `{"matched":"neither","via":"outer switch otherwise"}` |
 
-`secondary` is ignored unless `primary=inner`.
-
-## Switch, If or OperationSwitch
-
-- **Switch**: several conditions, one branch runs.
-- **If**: one condition, `execute` runs when it is true. Use it when there is nothing to do otherwise.
-- **OperationSwitch**: branch on the path, verb or operation ID of the API call. No JSONata needed.
-
-The Studio documentation lists all three under logic constructs, along with `Return`, `Throw` and `Try`.
-
 ## Summary
 
-Put the most specific case first. Always add an `otherwise`. Keep each case to one `execute` list of policy references, and nest a switch when a decision depends on an earlier one.
+Put the most specific case first. The `otherwise` caught every request that matched no case. Nest a switch when one decision depends on an earlier one.
 
 ## Limitations and Notes
 
 - Tested on a DataPower Nano Gateway with the API Connect 12.1 documentation set. Check the version you run.
-- The reference page marks `otherwise` as optional. I did not test a switch without one, so I cannot say what the caller gets when no case matches.
-- I wrapped the query parameter in `$number()` for the numeric example because it arrives in the URL. I did not test without it, or with non-numeric input.
-- The Studio code view sample for `Switch` uses `$header('request', 'Content-Type') in [...]`. The `in` operator is not in the list of supported Nano Gateway JSONata operators, so I did not use it.
-- The JSONata function list says several operators have partial support, for example the numeric ones. Check the supported functions page before writing anything complicated.

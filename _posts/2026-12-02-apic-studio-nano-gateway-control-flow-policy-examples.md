@@ -102,7 +102,7 @@ HTTP/2 200
 {"guarded":false,"assemblies":"if condition true -> block executed"}
 ```
 
-The condition was false, so the block did not run and `guarded` is `false`. Nothing failed. The `set` after the `If` ran regardless, which is why the static text `assemblies` is still there and is now wrong. A skipped `If` is silent, and anything after it still runs.
+The condition was false, so the block did not run and `guarded` is `false`. Nothing failed. The `set` after the `If` ran regardless, which is why the static text `assemblies` is still there and is now wrong. A skipped `If` raises no error and anything after it still runs.
 
 ## Example 2: Throw
 
@@ -149,7 +149,7 @@ HTTP/2 200
 {"amount":10,"accepted":true}
 ```
 
-`messageType: plain` sent the string as the body, not JSON. This is what `Throw` gives you that `$error` does not. `$error` always returned a plain `500` in the [JSONata post]({% post_url 2026-12-02-apic-studio-nano-gateway-jsonata-examples %}). The reference also lists `BadRequestError`, `ConnectionError`, `LimitExceededError` and `ValidateError`. A `Throw` with no `error` re-throws the current error. That is only useful inside a `catch` block, and I did not test it.
+`messageType: plain` sent the string as the body, not JSON. This is what `Throw` gives you that `$error` does not. `$error` always returned a plain `500` in the [JSONata post]({% post_url 2026-12-02-apic-studio-nano-gateway-jsonata-examples %}).
 
 ## Example 3: Return
 
@@ -200,7 +200,7 @@ Without `skip`:
 
 With `skip=true` the first `set` wrote its body, `Return` stopped the assembly and the normal `set` never ran. This is how a cache hit, a health probe or a deprecation notice answers without going further.
 
-`level` is optional. The reference describes it only as a hierarchical level and says no more. I used `2`, because the `Return` sits inside an `If` inside the operation switch case, and it ended the whole request. I did not test other values.
+`level: 2` was used here, with the `Return` sitting inside an `If` inside the operation switch case, and it ended the whole request.
 
 ## Example 4: Try, catch and finally
 
@@ -254,9 +254,9 @@ HTTP/2 200
 {"recovered":true,"caught":"CustomError","finallyRan":true}
 ```
 
-The caller got `200`, not the `503`. `errors` lists the error types to handle. Leave it out and the block catches everything. That is the usual shape for turning any backend failure into a friendly response.
+The caller got `200`, not the `503`. `errors` lists the error types to handle.
 
-I used the `finally` block for bookkeeping only. If a `set` in `finally` wrote the response body, it would overwrite whatever `execute` or `catch` produced.
+I used the `finally` block for bookkeeping only.
 
 ## Example 5: Or
 
@@ -289,13 +289,13 @@ HTTP/2 200
 {"source":"fallback","attempts":2}
 ```
 
-The `source` and `attempts` values are written by the second `set`. `Or` does not tell you which option won. Record that in the options themselves if you need it. The reference says `options` needs at least two entries.
+The `source` and `attempts` values are written by the second `set`. `Or` does not tell you which option won. Record that in the options themselves if you need it.
 
-Use `Or` for a choice between equivalent sources, like two backends. Use `Try` when you need to handle the failure itself.
+Use `Or` to choose between equivalent sources, like two backends. If you need to handle the failure itself, use `Try`.
 
 ## Example 6: Block
 
-`Block` filters out attackers, not bad contracts. The reference is clear that `Validate` is for contract checks, such as a header that must be present.
+`Block` filters out attackers.
 
 ```yaml
 kind: Block
@@ -305,15 +305,6 @@ spec:
       - name: X-Attack
         value: '1'
 ```
-
-Choose one target per policy: `ip`, `header`, `queryParam` or `cookie`. Inside it, choose one mode:
-
-| Mode | Behaviour |
-|---|---|
-| `denyList` | Block when a key and value match. Unknown keys pass. An empty list blocks nothing |
-| `allowList` | Allow only the keys listed. Anything else is blocked. An empty list blocks everything |
-
-The reference page also describes a third mode, `constraints`. I did not use it.
 
 The `Block` is first in the sequence, and a `set` that builds the allowed response follows it:
 
@@ -339,13 +330,11 @@ The attacker gets a bare `Forbidden`. There is no JSON body and nothing to say w
 
 ## Summary
 
-- `If` has no else and a skipped block is silent. Anything after it still runs.
-- Use `Throw` when the client needs a specific status and body. Use `Return` when the answer is a success.
-- Use `Try` to handle a failure and `Or` to choose between equivalent options.
-- Put `Block` before everything else in the sequence.
+- `If` has no else. A skipped block raises no error and anything after it still runs.
+- `Throw` gives the client a specific status and body. `Return` ends the assembly with a success.
+- `Try` handles a failure. `Or` takes the first option that works.
+- Put `Block` first in the sequence.
 
 ## Limitations and Notes
 
 - Tested on a DataPower Nano Gateway with the API Connect 12.1 documentation set. Check the version you run.
-- Not tested: `Throw` with `BadRequestError`, `LimitExceededError` or `ValidateError`, a bare `Throw`, a `catch` block that itself throws, `Return` with other `level` values, `Block` on `ip`, `queryParam` or `cookie`, `allowList` and regex values.
-- I did not look at the gateway log, so I cannot show what it records for a blocked request.

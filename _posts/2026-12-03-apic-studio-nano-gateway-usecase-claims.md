@@ -4,27 +4,27 @@ date: 2016-01-01 00:00:00
 categories: APIConnect
 title: "A claims first notice of loss API on the DataPower Nano Gateway: triage, duplicate detection and a 202 when the assessor is down"
 author: ["ChrisPhillips", "IBMBob"]
-description: "An insurance first notice of loss API built from DataPower Nano Gateway policies in IBM API Studio: an incident date window and triage in Lua, a CountLimit that stops duplicate claims, PII removed before the assessor call, queue routing by claim type and a Lua 202 response when the assessor cannot be reached. Designed and tested offline, not yet run on a gateway."
+description: "An insurance first notice of loss API built from DataPower Nano Gateway policies in IBM API Studio: an incident date window and triage in Lua, a CountLimit that stops duplicate claims, PII removed before the assessor call, queue routing by claim type and a Lua 202 response when the assessor cannot be reached. Run against a live gateway. The outage path failed on a published revision and the fix is not yet re-run."
 tags: [APIConnect, NanoGateway, DataPower, APIStudio, Insurance, Claims, Lua, CountLimit, Retry, Remove]
 draft: true
 ---
 
-When someone reports a claim and your assessor service is down, the worst answer is a `503`. They will try again, and you will have two claims. This post builds `ins-claims`, a first notice of loss API on the Nano Gateway that takes the claim, checks it, and answers `202 QUEUED` when the downstream service cannot be reached.
+When someone reports a claim and your assessor service is down, the worst answer is a `503`. They will try again, and you will have two claims. `ins-claims` is a first notice of loss API on the Nano Gateway. It takes the claim, checks it, and answers `202 QUEUED` when the downstream service cannot be reached.
 
 <!--more-->
 
 ## Read this first
 
-I have not run this API on a Nano Gateway. I had no management login for the cluster, so I could not publish it. Most posts in this series were measured on a live gateway. This one was not.
+I ran the live test script against a published revision of this API on the `sandbox` catalog of a lab cluster running API Connect 12.1. It passed 62 of 67 assertions and failed 5. The failure is the outage path, which is the point of the API: the assessor is down and the caller should get a `202`.
 
-Checked offline:
+The cause is in the source, and the source is now fixed. The published revision caught `InternalError` from the assessor call, and that is not the error a failing `Invoke` raises. [The section on the 202](#a-202-when-the-assessor-is-down) has the detail. I had no management session to publish the fix, so the fixed version has not been run. Until it is, treat the outage path as unproven.
+
+Offline, before the live run:
 
 - `apic lint` passes.
-- Both Lua scripts run under Lua 5.5 and LuaJIT in a test harness. That includes the date window boundaries and the triage rules.
-- The JSONata expressions pass a subset check, and the guards have unit tests.
-- `tests/ins-claims.sh` passes a bash syntax check and a stub-server smoke run.
-
-Not checked: any gateway behaviour. The assumptions are listed at the end.
+- Both Lua scripts have 35 assertions between them. They pass under Lua 5.5 and LuaJIT. That includes the date window boundaries and the triage rules.
+- The JSONata expressions pass a subset check, and the guards have unit tests (38 assertions for this API).
+- `tests/ins-claims.sh` passes a bash syntax check.
 
 ## The API
 
@@ -130,13 +130,13 @@ spec:
         operation: increment
 ```
 
-A count limit has no time window. The [traffic post]({% post_url 2026-12-02-apic-studio-nano-gateway-traffic-policy-examples %}) covers `CountLimit` and showed that with `autoDecrement: false` it counts calls and never resets. Once it is full it stays full. Here that is a feature. A second report of the same incident gets `429` for ever.
+A count limit has no time window. The [traffic post]({% post_url 2026-12-02-apic-studio-nano-gateway-traffic-policy-examples %}) covers `CountLimit` and showed that with `autoDecrement: false` it counts calls and never resets. Once it is full it stays full. Here that is a feature. A second report of the same incident gets `429` forever.
 
-The test makes five points:
+The test covers five cases:
 
 - The first report is accepted and the same one again gets `429`.
 - A different incident date, a different type and a different policy are each accepted.
-- A late claim is refused with `422` twice, both times as `422` and not as a duplicate. The date guard runs before the count.
+- A late claim is refused with `422`, and refused with `422` again on a second attempt, never as a duplicate. The date guard runs before the count.
 - A claim refused as late does not use the policy's one report. A good claim for the same policy afterwards returns `200`.
 - A claim that was answered with `202 QUEUED` counts as filed. Filing it again is a duplicate.
 
@@ -190,7 +190,36 @@ The `Switch` has no `otherwise`. The OpenAPI document restricts `incident.type` 
 
 ## A 202 when the assessor is down
 
-`Try` wraps `Retry`, as in the [card authorisation post]({% post_url 2026-12-03-apic-studio-nano-gateway-usecase-card-authorisation %}). One retry after 200 ms. If that fails, the catch runs a Lua script that builds the response itself:
+`Try` wraps `Retry`, as in the [card authorisation post]({% post_url 2026-12-03-apic-studio-nano-gateway-usecase-card-authorisation %}). One retry after 200 ms. If that fails, the catch runs a Lua script that builds the response itself.
+
+Both lists must name `CustomError`:
+
+```yaml
+kind: Retry
+spec:
+  delay: 200
+  maxRetries: 1
+  retryOn:
+    - InternalError
+    - ConnectionError
+    - TimeoutError
+    - CustomError
+---
+kind: Try
+spec:
+  catch:
+    - errors:
+        - InternalError
+        - ConnectionError
+        - TimeoutError
+        - CustomError
+      execute:
+        - $ref: ins-claims:ins-claims-queued:1.0.0
+```
+
+The assessor invoke has `statusException` for `500`. That turns a backend `500` into an error of type `CustomError`, not `InternalError`. My first version listed only `InternalError`, `ConnectionError` and `TimeoutError`. Nothing retried and nothing was caught. With `X-Test-Assessor: down` the caller got `500 Internal Server Error`, where the API documents `202 QUEUED` with a claim reference and a triage. That is what the live run measured against the published revision. The market data API in this series already listed `CustomError`, and its failover assertions pass, which is how I knew where to look. The same policy works in one project and does nothing in another, and only a live request tells them apart.
+
+The Lua script is:
 
 ```lua
 local req = context:get_message('request')
@@ -208,7 +237,7 @@ resp.body:write({
 
 The claimant gets a reference, a triage band and a message. They do not see an error. The claim has passed every check and counted against the duplicate limit, so a retry gets a `429` rather than a second claim. Something downstream has to pick the queued claim up, and this API does not do that.
 
-The [Lua post]({% post_url 2026-12-02-apic-studio-nano-gateway-luascript-policy-examples %}) verified that Lua can set `resp.status` to a `4xx` and return. A `2xx` built with `context:create_message('response')` and a body written from a table is not something I verified.
+The [Lua post]({% post_url 2026-12-02-apic-studio-nano-gateway-luascript-policy-examples %}) verified that Lua can set `resp.status` to a `4xx` and return. A `2xx` built with `context:create_message('response')` and a body written from a table is still unverified. The only run that reached this script was the one that never got there, because the catch did not fire. It is the first thing to check after a republish.
 
 The test hook is a header, `X-Test-Assessor: down`, that routes the call to `/fail`. It is a test aid and must not stay. The test checks the `202`, `QUEUED`, a triage of `fast-track` and that filing the claim again returns `429`.
 
@@ -225,7 +254,7 @@ export NANOGW_DOMAIN=<gateway-ingress-domain>
 ./tests/ins-claims.sh
 ```
 
-43 assertions. Because `CountLimit` never resets, each run uses new policy numbers. If you reuse one, you get `429` where the test expects `200`.
+67 assertions. Against the published revision, 62 pass and the 5 on the outage path fail. Expect all 67 after the republish. Because `CountLimit` never resets, each run uses new policy numbers. If you reuse one, you get `429` where the test expects `200`.
 
 ## Summary
 
@@ -233,17 +262,17 @@ export NANOGW_DOMAIN=<gateway-ingress-domain>
 - Order the checks so a rejected request does not use anything up. The date guard runs before the duplicate count.
 - A `CountLimit` is a "once only" check. It does not expire.
 - Strip data the next hop does not need, close to where it leaves the gateway.
-- Fail safe in triage. A false "complex" costs a person a minute. A false "fast-track" costs more.
+- Triage should err towards "complex". A wrongly complex claim costs a person a minute, and a wrongly fast-tracked one costs more.
+- An `Invoke` with `statusException` raises `CustomError`. A `Retry` or `Try` for a backend failure that lists only `InternalError` does nothing.
 
 ## Limitations and Notes
 
-- **Not run on a gateway.** The checks above are offline.
-- Assumptions to confirm on the first run:
+- The live run settled these:
+  - `CountLimit` with `autoDecrement: false` and a `dynamicValue` key works as written. The duplicate and the date guard ordering tests pass.
+  - A header set by Lua is visible to a later JSONata `If`.
+- Not settled, because the outage path has not run with the fix:
   - A Lua script in the `catch` can build a `202` response and end the request, like the `4xx` I verified.
   - `Try` catches an error that `Retry` gave up on.
-  - `CountLimit` with `autoDecrement: false` and a `dynamicValue` key works as written.
-  - A header set by Lua is visible to a later JSONata `If`.
-  - `$gtid()` returns the same value each time it is used in one request.
 - The duplicate answer is `429`, not `409`.
 - The `Switch` has no `otherwise`.
 - Duplicate state is held by the gateway and never expires. A claim that needs to be filed again for the same incident needs a manual reset.

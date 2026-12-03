@@ -9,7 +9,7 @@ tags: [APIConnect, NanoGateway, DataPower, APIStudio, Redact, Remove, Transform,
 draft: true
 ---
 
-Four policies change a message in place or enforce its contract. `Redact` masks values. `Remove` deletes members. `Transform` rewrites headers. `ValidateAPISpecification` rejects a request that does not match the API's own schema. This post runs each against a real gateway, with the YAML from API Studio code view and the response that came back.
+`Redact` masks values, `Remove` deletes members, `Transform` rewrites headers and `ValidateAPISpecification` rejects a request that does not match the API's own schema. This post runs each against a real gateway, with the YAML from API Studio code view and the response that came back.
 
 <!--more-->
 
@@ -46,7 +46,7 @@ The test document for the body examples:
 
 ## Example 1: redact body fields
 
-`Redact` overwrites values and keeps the structure. Each capture is a JSONata path relative to the body, and the body must be parsed first:
+`Redact` overwrites values and keeps the structure. Each capture is a JSONata path relative to the body. I parsed the body first:
 
 ```yaml
 kind: Redact
@@ -77,9 +77,9 @@ HTTP/2 200
 {"id":"CUST-77","name":"Ada Lovelace","customer":{"email":"*****","phone":"*****"},"internal":{"score":812,"segment":"gold"},"debug":{"traceId":"abc-123"},"lines":[{"sku":"A-1","qty":2}]}
 ```
 
-The two values became `*****`, five asterisks. `customer.email` still exists. A backend that validates a schema requiring those members will not fail. This is the pattern for a request you want to log or mirror without letting an email address through.
+The two values became `*****`, five asterisks. `customer.email` still exists.
 
-The policy changes the message in place. There is no output message and no variable.
+The policy changed the message in place.
 
 ## Example 2: redact headers and query parameters
 
@@ -127,7 +127,7 @@ HTTP/2 200
 {"authPresent":true,"authValue":"*****","tokenPresent":true,"tokenValue":"%2A%2A%2A%2A%2A","tenant":"acme"}
 ```
 
-The header is still there with a masked value. It was not deleted. The masked query parameter is URL-encoded, so `*****` reads back as `%2A%2A%2A%2A%2A`. If you log it, you log the encoded form.
+The header is still there with a masked value. It was not deleted. The masked query parameter is URL-encoded, so `*****` reads back as `%2A%2A%2A%2A%2A`.
 
 Without `?token=`:
 
@@ -135,9 +135,7 @@ Without `?token=`:
 {"authPresent":true,"authValue":"*****","tokenPresent":false,"tenant":"acme"}
 ```
 
-`$exists` separates "masked" from "never sent", which is what you want in an audit log. The `Authorization` header here is the caller's, not the one used to authenticate to the gateway. `X-Tenant` was left alone.
-
-Unlike `set`, the `Redact` policy can carry more than one target at once, so `message`, `variable`, `distributedVariable` and `telemetry` can sit in one policy. I only used `message`.
+`$exists` separates "masked" from "never sent". The `Authorization` header here is the caller's, not the one used to authenticate to the gateway. `X-Tenant` was left alone.
 
 ## Example 3: remove members
 
@@ -161,16 +159,11 @@ HTTP/2 200
 {"id":"CUST-77","name":"Ada Lovelace","customer":{"email":"ada@example.com","phone":"+44 20 7946 0958"},"lines":[{"sku":"A-1","qty":2}]}
 ```
 
-`internal` and `debug` are gone. The document is smaller, not masked.
+`internal` and `debug` are gone. The document is smaller.
 
-Choose between the two like this:
+Both policies took JSONata paths rooted at `$`.
 
-- `Redact` when the field must still exist. A consumer validates the schema or a log parser expects the key.
-- `Remove` when the field must not exist. A secret that must never be stored, or an extension that confuses a strict backend.
-
-Both take JSONata paths rooted at `$`, not expressions.
-
-What happens when the path is missing? My project notes said both policies fail the request. I sent `{"id":"CUST-77"}` to both `redact/body` and `remove/body` to check:
+I sent `{"id":"CUST-77"}` to both `redact/body` and `remove/body`:
 
 ```
 HTTP/2 200
@@ -178,7 +171,7 @@ HTTP/2 200
 {"id":"CUST-77"}
 ```
 
-Neither failed. A path that does not exist is skipped. Do not rely on the policy to tell you a field was missing.
+Neither failed. A path that does not exist was skipped.
 
 ## Example 4: transform a header
 
@@ -210,7 +203,7 @@ HTTP/2 200
 {"tenant":"ACME","requestId":"REQ-9F2C41"}
 ```
 
-Both headers were upper-cased in place. `headerNames` is a list, so one expression can cover several headers.
+Both headers were upper-cased in place.
 
 Now the same call with no `X-Request-Id`:
 
@@ -220,9 +213,7 @@ HTTP/2 200
 {"tenant":"ACME"}
 ```
 
-No error. The transform for the missing header was skipped and nothing was created. `Transform` rewrites headers that exist. It does not add one. Use `set` with `action: add` for that.
-
-From my project notes, `Transform` with `messageBody` also does nothing on this runtime, and the project builds response bodies with `set` instead. I did not re-run that for this post. `messageUriQuery` is another target in the reference. I did not test it.
+No error. The transform for the missing header was skipped and nothing was created.
 
 ## Example 5: validate the request
 
@@ -280,22 +271,15 @@ HTTP/2 400
 Bad Request
 ```
 
-The caller is not told which rule failed. My project notes said the body names the violated constraint. It did not on my gateway, so do not promise callers a useful error message.
-
-`validate` has four forms: `request.schema.validate`, `response.schema.validate`, `openApiSchemaRef` and `file`. I used the first. `openApiSchemaRef` and `file` take a `failureStatusCode`, so you can return `422`. I did not test them.
-
-Validate checks the shape, not the business. `quantity: 2` on an out-of-stock item still passes. It also validates against the published schema, so a schema change only counts after you republish.
+On my gateway the caller was not told which rule failed. The body was only `Bad Request`.
 
 ## Summary
 
-- `Redact` keeps the field and masks the value. `Remove` deletes it. Neither complains about a path that is not there.
+- `Redact` keeps the field and masks the value. `Remove` deletes it. Neither complained about a path that was not there.
 - Redacted query parameters read back URL-encoded.
-- `Transform` changes headers that already exist and ignores the rest.
-- A failed `Validate` is a plain `400`. Log the reason server-side if you need it.
+- `Transform` rewrote the headers that existed and skipped the one that did not.
+- A failed `Validate` returned a plain `400`.
 
 ## Limitations and Notes
 
 - Tested on a DataPower Nano Gateway with the API Connect 12.1 documentation set. Check the version you run.
-- Not tested: `Redact` or `Remove` on `variable`, `distributedVariable` or `telemetry`, `Transform` on a query parameter or a body, `Validate` on a response, `openApiSchemaRef`, `file` and `failureStatusCode`.
-- I did not look at the gateway log, so I cannot say what it records for a failed validation.
-- The Nano Gateway only validates JSON schemas, so keep OpenAPI schemas to JSON media types.

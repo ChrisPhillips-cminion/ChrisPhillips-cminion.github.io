@@ -9,11 +9,11 @@ tags: [APIConnect, NanoGateway, DataPower, APIStudio, JSONata]
 draft: true
 ---
 
-JSONata on the Nano Gateway is a small subset of the language on docs.jsonata.org. This post runs eleven patterns that work inside it, with the YAML from API Studio code view and the response the gateway returned.
+This post runs eleven JSONata patterns on the DataPower Nano Gateway, with the YAML from API Studio code view and the response the gateway returned.
 
 <!--more-->
 
-The companion posts cover the [invoke policy]({% post_url 2026-12-02-apic-studio-nano-gateway-invoke-policy-examples %}), the [switch policy]({% post_url 2026-12-02-apic-studio-nano-gateway-switch-policy-examples %}) and the [Lua Script policy]({% post_url 2026-12-02-apic-studio-nano-gateway-luascript-policy-examples %}). Where an example hits a JSONata limit, the Lua post has the other half.
+The companion posts cover the [invoke policy]({% post_url 2026-12-02-apic-studio-nano-gateway-invoke-policy-examples %}), the [switch policy]({% post_url 2026-12-02-apic-studio-nano-gateway-switch-policy-examples %}) and the [Lua Script policy]({% post_url 2026-12-02-apic-studio-nano-gateway-luascript-policy-examples %}).
 
 ## The test project
 
@@ -46,26 +46,38 @@ spec:
       { "correlationId": $variable('correlationId') }
 ```
 
-`valueType` sits directly under `spec`, next to `messageBody` or `variable`. The default is not in the documentation. Leave it out and you get the expression as literal text. The [message post]({% post_url 2026-12-02-apic-studio-nano-gateway-parse-set-handlebars-policy-examples %}) shows that happening.
+`valueType` sits directly under `spec`, next to `messageBody` or `variable`. The default is not in the documentation. Leave `valueType: jsonata` out and the expression comes back as literal text, with one exception: the default is variable resolution, so `$(myVar)` in the string is replaced, and nothing else is evaluated. The [message post]({% post_url 2026-12-02-apic-studio-nano-gateway-parse-set-handlebars-policy-examples %}) shows that happening.
 
-One more rule changes how every expression is written. An expression runs against its own message, not the request. A bare `orderId` in an expression that writes to `response` is nothing. Request data comes through the context functions: `$body('request').orderId`, `$header('request', 'X-Foo')`, `$queryParameter('request', 'q')`.
+An expression runs against its own message, not the request. A bare `orderId` in an expression that writes to `response` is nothing. Request data comes through the context functions: `$body('request').orderId`, `$header('request', 'X-Foo')`, `$queryParameter('request', 'q')`.
+
+Reading the message body is expensive, and an expression that calls `$body` six times pays six times. Call a context function once, use its result as the context with `. [ { ... } ]`, and read the fields by name. Examples 6, 7 and 8 do this.
 
 ## What the runtime supports
 
-The reference page lists the supported functions. I used these as well, and they are not on that page: `$substring`, `$substringBefore`, `$substringAfter`, `$min` and `$max`. All five worked on my gateway. Treat them as undocumented until the page catches up.
+Nano Gateway 1.2 supports these built-in JSONata functions:
 
-| Family | Functions used here |
+| Family | Functions |
 |---|---|
-| String | `$string` `$length` `$uppercase` `$lowercase` `$contains` `$substring` `$substringBefore` `$substringAfter` |
-| Encoding | `$base64encode` `$base64decode` |
-| Numeric | `$number` `$floor` `$min` `$max` |
-| Boolean | `$boolean` `$exists` |
-| Error | `$error` |
-| Context | `$body` `$bodyType` `$header` `$httpMethod` `$path` `$pathParameter` `$pathParameters` `$queryParameters` `$queryParameter` `$relativeUrl` `$requestProperty` `$telemetry` `$variable` `$gtid` `$tid` |
+| String | `$base64encode` `$base64decode` `$contains` `$join` `$match` `$replace` `$length` `$lowercase` `$split` `$string` `$substring` `$substringBefore` `$substringAfter` `$uppercase` `$trim` |
+| Object | `$error` |
+| Numeric | `$floor` `$ceil` `$abs` `$number` `$random` `$max` `$min` `$sum` `$average` |
+| Boolean | `$boolean` `$not` `$exists` |
+| Array | `$count` |
+
+Nano also adds its own functions on top of JSONata:
+
+| Group | Functions |
+|---|---|
+| Message | `$body(message)` `$bodyType(message)` `$header(message, name)` `$headers(message)` `$httpMethod(message)` `$pathAndQuery([message])` `$queryParameter(message, name)` `$queryParameters(message)` `$statusCode([message])` `$statusMessage([message])` |
+| Transaction and context | `$gtid()` `$tid()` `$groupId()` `$variable(name)` `$requestProperty(name)` `$telemetry(key[, spanId[, spanName]])` |
+| API mode only | `$apiName()` `$extractIdentityTypes([namespace])` `$openApiSecurityInfo()` `$path()` `$pathParameter(name)` `$pathParameters()` `$relativeUrl(message)` |
+| MCP server mode only | `$primitiveName()` `$primitiveType()` `$sessionId()` |
+
+When you leave `message` out, `$pathAndQuery` uses the request, and `$statusCode` and `$statusMessage` use the response. `$requestProperty` accepts `uri_scheme`, `client_addr`, `remote_addr`, `local_addr` and `host`. `$telemetry` raises an error when telemetry is not enabled for the transaction.
 
 ## Example 1: correlation IDs
 
-Reuse the caller's `X-Correlation-Id`, or make one. This is where the subset bites first. There is no ternary, so `$header(...) ? $header(...) : $gtid()` is not available. A conditional value is a policy decision, and the policy for the job is `switch`:
+Reuse the caller's `X-Correlation-Id`, or make one. I made the choice with a `switch` policy:
 
 ```yaml
 kind: Switch
@@ -176,11 +188,11 @@ content-type: application/json
 
 Hit this with your own credentials to see which app, plan and catalog the gateway thinks you are. `queryParameters` is absent from the output because the call had no query string.
 
-`clientAddr` is the router's address, not the caller's, because the request came through the OpenShift route. The documentation says `$telemetry` cannot return `catalog_name` when you configure fields through OpenTelemetry. I got `sandbox` back here, so that restriction did not apply to my setup.
+`$telemetry('catalog_name')` returned `sandbox` on my gateway.
 
 ## Example 3: inspect a bearer token
 
-The gateway has no `$split`, so JWT segments are pulled out with `$substringAfter` and `$substringBefore`:
+`$split` breaks the token into its JWT segments. The `Authorization` header is read once and used as the context:
 
 ```yaml
 kind: Set
@@ -189,17 +201,18 @@ spec:
   messageBody:
     messageName: response
     value: |
-      {
-        "scheme": $substringBefore($header('request', 'Authorization'), ' '),
-        "isBearer": $contains($header('request', 'Authorization'), 'Bearer '),
-        "tokenLength": $length($substringAfter($header('request', 'Authorization'), 'Bearer ')),
-        "jwtHeaderSegment": $substringBefore(
-          $substringAfter($header('request', 'Authorization'), 'Bearer '), '.'),
-        "jwtPayloadSegment": $substringBefore(
-          $substringAfter($substringAfter($header('request', 'Authorization'), 'Bearer '), '.'),
-          '.')
-      }
+      $header('request', 'Authorization') . [
+        {
+          "scheme": $substringBefore($, ' '),
+          "isBearer": $contains($, 'Bearer '),
+          "tokenLength": $length($substringAfter($, 'Bearer ')),
+          "jwtHeaderSegment": $split($substringAfter($, 'Bearer '), '.')[0],
+          "jwtPayloadSegment": $split($substringAfter($, 'Bearer '), '.')[1]
+        }
+      ]
 ```
+
+The output below came from my first version, which used `$substringBefore` and `$substringAfter` only. It has not been re-run against this version.
 
 ```bash
 curl ... -X POST -H 'Content-Type: application/json' \
@@ -214,7 +227,7 @@ HTTP/2 200
 {"scheme":"Bearer","isBearer":true,"tokenLength":43,"jwtHeaderSegment":"eyJhbGciOiJIUzI1NiJ9","jwtPayloadSegment":"eyJzdWIiOiJhZGEifQ"}
 ```
 
-This is inspection, not validation. JSONata cannot check an RSA or EC signature. Use the validate policy or an `invoke` to an auth service for that. Never make an authorisation decision from a token you only decoded.
+This reads the token segments. It does not validate the token.
 
 ## Example 4: map one contract to another
 
@@ -261,7 +274,7 @@ HTTP/2 200
 {"orderId":"1001","customerName":"ADA LOVELACE","quantity":3,"unitPrice":12.5,"total":37.5,"totalWholeUnits":37,"currency":"USD","isPaid":true,"display":"3 x 12.5 USD"}
 ```
 
-`$number()` is the coercion and `$string()` is the reverse. `&` joins strings, not `+`. `status = 'paid'` gives a real JSON boolean. Note `unit_price` went in as `"12.50"` and came out as `12.5`. A missing field drops the property from the output. It does not fail.
+`$number()` coerces to a number and `$string()` goes back. `&` joins strings, not `+`. `status = 'paid'` gives a real JSON boolean. `unit_price` went in as `"12.50"` and came out as `12.5`. A missing field drops the property from the output and does not fail.
 
 ## Example 5: a pricing rule
 
@@ -298,11 +311,11 @@ HTTP/2 200
 {"requestedQty":250,"effectiveQty":100,"clamped":true,"segment":"GOLD","gross":999,"grossRounded":999,"floorExample":9}
 ```
 
-Two limits show up here. There is no `$round`, so rounding to cents is `$floor(x * 100 + 0.5) / 100`. There are no variables inside an expression, so the clamp is written out four times. If an expression needs the same value more than twice, move it to a `set` policy variable (Example 9) or to Lua.
-
-A segment-dependent discount cannot be written at all, because there is no conditional. Put `switch` cases on the segment, store the rate in a variable and read it here.
+I rounded to cents with `$floor(x * 100 + 0.5) / 100`, and wrote the clamp out each time it was needed.
 
 ## Example 6: normalise query parameters
+
+Get the query parameters once and use them as the context. Each field is then read by name:
 
 ```yaml
 kind: Set
@@ -311,17 +324,21 @@ spec:
   messageBody:
     messageName: response
     value: |
-      {
-        "q": $lowercase($queryParameter('request', 'q')),
-        "qLength": $length($queryParameter('request', 'q')),
-        "limit": $max([$min([$number($queryParameter('request', 'limit')), 50]), 1]),
-        "exact": $boolean($queryParameter('request', 'exact')),
-        "page": $number($queryParameter('request', 'page')),
-        "hasPage": $exists($queryParameter('request', 'page')),
-        "pageSuppliedAs": $queryParameter('request', 'page'),
-        "queryParameters": $queryParameters('request')
-      }
+      $queryParameters('request') . [
+        {
+          "q": $lowercase(q),
+          "qLength": $length(q),
+          "limit": $max([$min([$number(limit), 50]), 1]),
+          "exact": $boolean(exact),
+          "page": $number(page),
+          "hasPage": $exists(page),
+          "pageSuppliedAs": page,
+          "queryParameters": $
+        }
+      ]
 ```
+
+The outputs below came from my first version, which called `$queryParameter('request', ...)` once per field. They have not been re-run against this version.
 
 ```bash
 curl ... "https://<gateway-host>/1.0.0/nano-jsonata/search?q=Ada%20Lovelace&limit=500&exact=true"
@@ -336,7 +353,7 @@ HTTP/2 200
 Four things to read from that:
 
 - `limit=500` became `50`. `$number` coerced it and `$min`/`$max` clamped it.
-- `page` was not sent, so `page` and `pageSuppliedAs` are missing from the output. Object construction drops anything that is nothing. `hasPage` is how you detect it. A default for a missing parameter belongs in a `switch` or `set` policy.
+- `page` was not sent, so `page` and `pageSuppliedAs` are missing from the output. Object construction drops anything that is nothing. `hasPage` shows it.
 - `$queryParameter` does not URL-decode. `Ada%20Lovelace` stays `ada%20lovelace` and the length is 14, not 12. A `+` stays a `+`.
 - `$queryParameters` returns an array of single-key objects. With one parameter it returned a plain object instead: `"queryParameters":{"q":"a"}`. Code that reads it needs to cope with both shapes.
 
@@ -350,8 +367,6 @@ curl ... "https://<gateway-host>/1.0.0/nano-jsonata/search?q=Ada+Lovelace&limit=
 {"q":"ada+lovelace","qLength":12,"limit":50,"exact":true,"hasPage":false,"queryParameters":[{"q":"Ada+Lovelace"},{"limit":"500"},{"exact":"false"}]}
 ```
 
-Compare the string to `'true'` instead: `$queryParameter('request', 'exact') = 'true'`.
-
 Leave parameters out and the behaviour is uneven. With only `q=a`, `limit` came back as `50`, because the clamp turned a missing number into the maximum, and `exact` was dropped. With no `q`, the call returned:
 
 ```
@@ -360,11 +375,11 @@ HTTP/2 500
 Internal Server Error
 ```
 
-A missing `q` fails the whole operation, even though the other fields would have been fine. I did not isolate which function raised it. Guard required parameters with a `switch` before the expression runs.
+A missing `q` fails the whole operation, even though the other fields would have been fine.
 
 ## Example 7: path parameters
 
-`$pathParameter` reads a template variable.
+`$pathParameters()` returns all the template variables. As in Example 6, use it as the context and read each one by name:
 
 ```yaml
 kind: Set
@@ -373,16 +388,20 @@ spec:
   messageBody:
     messageName: response
     value: |
-      {
-        "tenant": $pathParameter('tenant'),
-        "normalized": $lowercase($pathParameter('tenant')),
-        "region": $substringAfter($pathParameter('tenant'), '-'),
-        "isEu": $lowercase($substringAfter($pathParameter('tenant'), '-')) = 'eu',
-        "routeKey": 'tenant-' & $lowercase($pathParameter('tenant')),
-        "method": $httpMethod('request'),
-        "pathParameters": $pathParameters()
-      }
+      $pathParameters() . [
+        {
+          "tenant": tenant,
+          "normalized": $lowercase(tenant),
+          "region": $substringAfter(tenant, '-'),
+          "isEu": $lowercase($substringAfter(tenant, '-')) = 'eu',
+          "routeKey": 'tenant-' & $lowercase(tenant),
+          "method": $httpMethod('request'),
+          "pathParameters": $
+        }
+      ]
 ```
+
+The outputs below came from my first version, which called `$pathParameter('tenant')` for every field. They have not been re-run against this version.
 
 ```bash
 curl ... "https://<gateway-host>/1.0.0/nano-jsonata/tenant/acme-eu/config"
@@ -394,17 +413,17 @@ HTTP/2 200
 {"tenant":"acme-eu","normalized":"acme-eu","region":"eu","isEu":true,"routeKey":"tenant-acme-eu","method":"GET","pathParameters":{"tenant":"acme-eu"}}
 ```
 
-`routeKey` is what a `set` policy would write to a header for the backend, or what an `operation-switch` would branch on.
-
 Like query parameters, path parameters are not URL-decoded. A call to `/tenant/ACME%2Deu/config` returned:
 
 ```
 {"tenant":"ACME%2Deu","normalized":"acme%2deu","region":"ACME%2Deu","isEu":false,"routeKey":"tenant-acme%2deu","method":"GET","pathParameters":{"tenant":"ACME%2Deu"}}
 ```
 
-`$substringAfter` found no `-`, so `region` is the whole string and `isEu` is wrong. Keep tenant IDs to `[a-z0-9-]` in the contract.
+`$substringAfter` found no `-`, so `region` is the whole string and `isEu` is wrong.
 
 ## Example 8: base64
+
+The message body is expensive to copy, so read it once and use it as the context:
 
 ```yaml
 kind: Set
@@ -413,15 +432,19 @@ spec:
   messageBody:
     messageName: response
     value: |
-      {
-        "decoded": $base64decode($body('request').envelope),
-        "decodedLength": $length($base64decode($body('request').envelope)),
-        "reencoded": $base64encode($base64decode($body('request').envelope)),
-        "roundTrips": $base64encode($base64decode($body('request').envelope)) = $body('request').envelope,
-        "contentType": $bodyType('request'),
-        "prefix": $substring($base64decode($body('request').envelope), 0, 7)
-      }
+      $body('request') . [
+        {
+          "decoded": $base64decode(envelope),
+          "decodedLength": $length($base64decode(envelope)),
+          "reencoded": $base64encode($base64decode(envelope)),
+          "roundTrips": $base64encode($base64decode(envelope)) = envelope,
+          "contentType": $bodyType('request'),
+          "prefix": $substring($base64decode(envelope), 0, 7)
+        }
+      ]
 ```
+
+The output below came from my first version, which called `$body('request')` for every field. It has not been re-run against this version.
 
 Request body:
 
@@ -435,7 +458,7 @@ HTTP/2 200
 {"decoded":"{\"orderId\":\"ORD-1001\"}","decodedLength":22,"reencoded":"eyJvcmRlcklkIjoiT1JELTEwMDEifQ==","roundTrips":true,"contentType":"Parsed_JSON","prefix":"{\"order"}
 ```
 
-`decoded` is a string. It looks like JSON but JSONata on this runtime cannot turn a string into a document, so `$base64decode(...).orderId` does not work. If you need the fields, decode in Lua with `json.decode`. `roundTrips` is a cheap check for non-canonical base64, such as missing padding.
+`decoded` is a string. `roundTrips` is `true` because encoding the decoded value gave the original back.
 
 ## Example 9: pass a value between policies
 
@@ -477,7 +500,7 @@ HTTP/2 200
 {"tenant":"acme-eu","greeting":"hello ACME-EU","requestedBy":"ada","isEu":true}
 ```
 
-The first policy lowercased `ACME-EU`, the second read it back. Variables last for one request. For anything longer use the `cache` policy.
+The first policy lowercased `ACME-EU`, the second read it back.
 
 ## Example 10: raise an error from a guard
 
@@ -538,7 +561,7 @@ content-type: application/json
 {"amount":10,"accepted":true,"message":"amount accepted"}
 ```
 
-The caller sees a plain `500` and the canonical text. The message you passed to `$error` is not in the response. A `500` also looks like a gateway fault in client telemetry, so keep `$error` for contract violations. For an expected rejection with a real 4xx, use a `switch` that runs a `return`, or a `throw` policy.
+The caller sees a plain `500` and the canonical text. The message you passed to `$error` is not in the response.
 
 ## Example 11: a path that matches nothing
 
@@ -560,27 +583,19 @@ HTTP/2 500
 Internal Server Error
 ```
 
-A bare path that selects nothing fails the whole operation. Wrap it in an object and the property is dropped instead:
-
-```yaml
-value: |
-  { "customerId": $body('request').customer.id }
-```
-
-That returns `{}`. I did not run the wrapped version. It is the behaviour the object construction in Examples 4 and 6 already showed: a missing value drops the property.
+A bare path that selects nothing fails the whole operation.
 
 ## Summary
 
-- Build the response with a `set` policy and `valueType: jsonata` on the policy, not on the variable or message.
-- Read request data through `$body('request')` and friends. A bare field name reads the message the expression writes to.
-- Conditional values are a policy decision. Use `switch` and store the result in a variable.
-- Query and path parameters arrive as sent. Decode them yourself.
-- Anything that needs a loop, a split, a clock or a mutable document belongs in the [Lua Script policy]({% post_url 2026-12-02-apic-studio-nano-gateway-luascript-policy-examples %}).
+- `valueType: jsonata` goes on the `set` policy, not on the variable or the message.
+- Request data came through `$body('request')` and friends. A bare field name read the message the expression writes to.
+- Query and path parameters arrived as sent, with no URL decoding.
+- Read `$body`, `$queryParameters` and `$pathParameters` once and use the result as the context, instead of calling the function for every field.
+- A path that selects nothing returned a `500`.
+- `$error` returned a plain `500` with no message.
 
 ## Limitations and Notes
 
 - Tested on a DataPower Nano Gateway with the API Connect 12.1 documentation set. Check the version you run.
-- `$substring`, `$substringBefore`, `$substringAfter`, `$min` and `$max` worked but are not on the supported functions page.
-- Not run for this post: a ternary, a lambda, a `$name := value` block and a function that the runtime does not implement. In my earlier testing on this project, each of these passed `apic lint` and publish, then stopped the whole API from starting (`503`, `CrashLoopBackOff`, with `Invalid Token` or `Unrecognized Function` in the pod log). Call every operation after you publish. A bad expression takes the whole API down, not one operation.
-- The reference page also lists `$random` and `$telemetry` span options. I did not test either.
-- I did not test the wrapped-object version in Example 11 or a missing `Authorization` header in Example 3.
+- The function lists above are for Nano Gateway 1.2. Check them against the version you run.
+- Examples 3, 6, 7 and 8 were rewritten after review. The responses shown are from the earlier versions, so re-run the new expressions before publication.

@@ -4,27 +4,27 @@ date: 2016-01-01 00:00:00
 categories: APIConnect
 title: "An idempotent payments API on the DataPower Nano Gateway: IBAN checks, an approval limit and a velocity limit"
 author: ["ChrisPhillips", "IBMBob"]
-description: "A bank payment initiation API built from DataPower Nano Gateway policies in IBM API Studio: IBAN mod-97 in Lua, JSONata guards, an idempotency cache with a velocity limit inside it, and bearer token forwarding. Designed and tested offline, not yet run on a gateway."
+description: "A bank payment initiation API built from DataPower Nano Gateway policies in IBM API Studio: IBAN mod-97 in Lua, JSONata guards, an idempotency cache with a velocity limit inside it, and bearer token forwarding. Run against a live gateway, with 68 assertions passing, and the one token rule that caused every early failure."
 tags: [APIConnect, NanoGateway, DataPower, APIStudio, Banking, Payments, Lua, JSONata, Cache, RateLimit]
 draft: true
 ---
 
-A payment API has one rule that matters more than the rest: a client that retries must not pay twice. This post builds `bank-payments`, a payment initiation API on the DataPower Nano Gateway that handles that rule, plus the usual bank checks, with nothing but policies.
+A payment API has one rule that matters more than the rest: a client that retries must not pay twice. `bank-payments` is a payment initiation API on the DataPower Nano Gateway that enforces that rule, plus the usual bank checks, with nothing but policies.
 
 <!--more-->
 
 ## Read this first
 
-I have not run this API on a Nano Gateway. I had no management login for the cluster, so I could not publish it. The earlier posts in this series, such as [rate limits]({% post_url 2026-12-02-apic-studio-nano-gateway-ratelimit-policy-examples %}) and [control flow]({% post_url 2026-12-02-apic-studio-nano-gateway-control-flow-policy-examples %}), were measured on a live gateway. This one was not.
+I published this API to the `sandbox` catalog of a lab cluster running API Connect 12.1 and ran the live test script against it. The result is 68 assertions passed, 0 failed.
 
-What I did check, offline:
+The first live run did not look like that. It passed 40 and failed 28. Every one of the 28 had the same cause, and it was the test script, not the API. It is in [Step 6](#step-6-forward-the-bearer-token), because it will catch you too.
+
+Offline, before the live run:
 
 - `apic lint` passes on the project.
-- The Lua script runs under Lua 5.5 and LuaJIT (the gateway uses Lua 5.1 semantics) against a small test harness.
+- The Lua script has 27 assertions. They pass under Lua 5.5 and under LuaJIT, which follows the Lua 5.1 semantics the gateway uses.
 - Every JSONata expression passes a subset check for the features the gateway supports, and the ones in this project have unit tests (34 assertions for this API).
-- The live test script, `tests/bank-payments.sh`, passes a bash syntax check and a smoke run against a stub server.
-
-What I did not check is how the gateway behaves. The list of things I am assuming is at the end. Treat the YAML as a worked design, not a tested one.
+- `tests/bank-payments.sh` passes a bash syntax check.
 
 ## The API
 
@@ -53,7 +53,7 @@ The sequence is the same shape as every other project in the series: `ExtractIde
 - idempotent-payment        # Cache: velocity limit, forward bearer, invoke, receipt
 ```
 
-The order is the design. Cheap checks come first. Anything that costs the client an allowance comes last.
+The order is the design. Cheap checks come first and anything that costs the client an allowance comes last.
 
 ## Step 1: validate the shape
 
@@ -83,7 +83,7 @@ spec:
 
 The bearer guard is the same with `Authorization` and a `401`. The test script sends a body with a bad IBAN and no key, and expects `400`. That proves the key check runs before the IBAN check.
 
-The bearer guard only checks that a header is present. It does not validate the token. The gateway already authenticated the client with its ID and secret. The bearer token belongs to the end user and is passed on to the core system, which is the one that can judge it.
+The bearer guard only checks that a header is present. It does not validate the token. The gateway already authenticated the client with its ID and secret. The bearer token belongs to the end user and is passed on to the core system, which is the one that can judge it. As [Step 6](#step-6-forward-the-bearer-token) shows, the gateway does read the token before it forwards it, so a header that is present can still be refused.
 
 ## Step 3: IBAN checks in Lua
 
@@ -133,7 +133,7 @@ The `If` policies then read the headers. Each failure has its own message, for e
 condition: $not($header('request', 'X-Debtor-Iban-Valid') = 'true')
 ```
 
-This form is deliberate. The obvious `$header(...) != 'true'` fails open. In JSONata, comparing a missing value with `!=` gives `false`, so a request with no header would sail past the guard. `$not(... = 'true')` fails closed. My offline JSONata unit tests caught this exact bug in an earlier draft of this project. I have not confirmed the behaviour on the gateway itself.
+This form is deliberate. The obvious `$header(...) != 'true'` fails open. In JSONata, comparing a missing value with `!=` gives `false`, so a request with no header would sail past the guard. `$not(... = 'true')` fails closed. My offline JSONata unit tests caught this exact bug in an earlier draft of this project. The live run cannot show it, because the Lua script always sets the header, so no request reaches the guard without one. The missing-header case is covered by the offline tests only.
 
 The approval guard needs a high band and no approval token:
 
@@ -210,6 +210,21 @@ Step 1 matters. A client that sends a rejected payment ten times should not run 
 
 `SetAuthorization` with `jwt: useIncoming` copies the caller's `Authorization` header onto the request that goes to the core system. The receipt compares what the core system received with what the client sent and reports `bearerForwarded`. The test script asserts that it is `true`.
 
+It only forwards a token it can read. The value has to be three dot-separated base64url segments, and the header and payload have to decode as JSON. Anything else gets a bare `400 Bad Request`, with no body and no hint which policy refused it. The policy runs before the rest of the assembly, so the guards never get a look. I sent one request per shape, with a fresh IBAN each time so the velocity limit could not interfere:
+
+| `Authorization` sent | Answer |
+|---|---|
+| `Bearer` plus an HS256 JWT with a valid signature | `200` |
+| `Bearer` plus an HS256 JWT with a garbage signature | `200` |
+| `Bearer` plus an `alg: none` JWT with an empty signature | `200` |
+| `Bearer` plus an HS256 JWT that has expired | `200` |
+| `Bearer test.jwt.token` | `400 Bad Request` |
+| `Bearer` plus an opaque API key | `400 Bad Request` |
+
+The gateway decodes the token and does not verify it. The signature and `exp` are forwarded, not checked, so the core system still has to do that. `Bearer test.jwt.token` has three segments and still fails, because `test` is not base64url JSON. The [SetAuthorization post]({% post_url 2026-12-02-apic-studio-nano-gateway-setauthorization-policy-examples %}) saw the same `400` for an opaque token.
+
+That placeholder was in my test script, and it caused all 28 failures in the first run. Every authenticated call was refused before the assembly ran. The script now sends an unsigned token that expires in the year 2286, and a comment says why. If you write a test that sends `Authorization`, assert the body of the success case too. A bare `400` here looks exactly like a validation failure.
+
 ## The status operation
 
 `GET /payments/{paymentId}` runs an `SQLInjectionFilter` on the URI, a guard that the ID starts with `PAY-`, and an `Invoke` that passes the ID to the core system as a query parameter.
@@ -227,7 +242,7 @@ export NANOGW_DOMAIN=<gateway-ingress-domain>
 ./tests/bank-payments.sh
 ```
 
-The script has 55 assertions across access control, the happy path, idempotency, required headers, contract validation, business rules, the approval limit, forged headers, velocity and status. It verifies TLS and has no option to turn that off. Each run uses new IBANs and new idempotency keys, so you can repeat it.
+The script has 68 assertions across access control, the happy path, idempotency, required headers, contract validation, business rules, the approval limit, forged headers, velocity and status. It verifies TLS and has no option to turn that off. Each run uses new IBANs and new idempotency keys, so you can repeat it.
 
 ## Summary
 
@@ -235,15 +250,16 @@ The script has 55 assertions across access control, the happy path, idempotency,
 - A `Cache` with the idempotency key in its key is a workable replay guard. A hit skips everything inside it, including the rate limit.
 - Use Lua for the checks JSONata cannot do, and have it write headers that later `If` policies read. Always `set` them, so callers cannot forge them.
 - Write guards as `$not(x = 'true')`, not `x != 'true'`.
+- `SetAuthorization` with `jwt: useIncoming` refuses a token it cannot decode, with a bare `400`. Test with a decodable token.
 
 ## Limitations and Notes
 
-- **Not run on a gateway.** Everything above is design plus offline checks. I expect some of it to need fixing on a first run.
-- Assumptions to confirm on the first run:
+- The live run settled everything I had only assumed in the first draft:
   - `Invoke` forwards the `POST` body to the backend.
   - `$telemetry('client_id')` works inside a `Cache` key and a `RateLimitDef`.
-  - A header set by Lua is visible to a later JSONata `If`. I verified that Lua can set and read headers, and that a Lua `resp.status` ends the request. I did not verify the hand-off to JSONata.
-  - A `RateLimit` inside a `Cache` is skipped on a hit. I measured that in the traffic post, but not with a `dynamicValue` definition.
+  - A header set by Lua is visible to a later JSONata `If` and to the response `Set`.
+  - A `RateLimit` inside a `Cache` is skipped on a hit, with a `dynamicValue` definition too. The replay in the velocity test answers `200` after the limit is spent.
+- The gateway decodes a bearer token and does not verify it. Signature and expiry are forwarded unchecked.
 - The idempotency check is a cache with a 120 second lifetime, not a durable store. After that a retry pays again. A bank needs the key held for much longer, in the core system.
 - A same-key, different-amount request is treated as a new payment. A real design would reject it.
 - The bearer token guard checks presence, not validity.

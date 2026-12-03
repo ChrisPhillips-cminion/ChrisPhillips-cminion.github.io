@@ -9,7 +9,7 @@ tags: [APIConnect, NanoGateway, DataPower, APIStudio, CORS, CountLimit, Cache, S
 draft: true
 ---
 
-Four policies sit around the payload instead of inside it: what a browser may send, how often a caller may call, what can be answered from memory, and what must never reach the backend. This post runs each one against a real gateway and records what came back, including three results that surprised me.
+CORS, CountLimit, Cache and SQLInjectionFilter each decide something before the backend sees the call. I ran each one against a real gateway and recorded what came back. Three of the results surprised me.
 
 <!--more-->
 
@@ -100,7 +100,7 @@ Three details:
 * `Access-Control-Allow-Headers` is the full configured list, not just `X-Request-Id`.
 * There is no `Access-Control-Max-Age`.
 
-The last one is a defect in the project, not in the gateway's behaviour. The YAML says `maxAge: 600` and lint accepts it. I read the API resource on the cluster after publishing, and the rule has no `maxAge` field at all. From my project notes, the field the gateway reads is `maxAgeSeconds`, which lint rejects. I did not try that field.
+The last one is a mistake in my project. The YAML says `maxAge: 600` and lint accepts it. I read the API resource on the cluster after publishing, and the rule has no `maxAge` field at all.
 
 A real request from the same origin carries the response headers a browser needs:
 
@@ -118,7 +118,7 @@ vary: origin
 access-control-allow-origin: https://app.example.test
 ```
 
-That is what `exposeHeaders.predefined: true` adds. I did not test `backend: true`, because the `Set` policy produces no backend headers to expose.
+That is what `exposeHeaders.predefined: true` adds.
 
 ## Example 2: a denied origin
 
@@ -138,15 +138,15 @@ HTTP/2 200
 OK
 ```
 
-No `Access-Control-Allow-*` header, so the browser refuses to send the real request. The body is the plain text `OK`. It is not the JSON the `Set` policy would have built, so the assembly did not run.
+No `Access-Control-Allow-*` header came back. The body is the plain text `OK`. It is not the JSON the `Set` policy would have built, so the assembly did not run.
 
 A status check cannot tell this from a working call. A `200` came back. The test has to assert that `access-control-allow-origin` is absent.
 
-The denial follows the `Origin` header, not the preflight. A normal `GET` to `/limit/count` with `Origin: https://evil.example.test` also returned `200` with the body `OK`, and none of the assembly's JSON. It is still not authorisation. A caller that sends no `Origin`, or a different one, is not affected. The assembly has to authenticate the request itself.
+The denial applies to any request with that `Origin`, not only the preflight. A normal `GET` to `/limit/count` with `Origin: https://evil.example.test` also returned `200` with the body `OK`, and none of the assembly's JSON. CORS is still not authorisation. A caller that sends no `Origin`, or a different one, is not affected. The assembly has to authenticate the request itself.
 
 ## Example 3: an origin with no rule
 
-This is the result I did not expect. My project notes say an origin that matches no rule gets no CORS headers at all. I called the preflight with an origin that is in neither rule, asking for a method and a header that no rule allows:
+This is the result I did not expect. I called the preflight with an origin that is in neither rule, asking for a method and a header that no rule allows:
 
 ```bash
 curl -i -X OPTIONS \
@@ -165,9 +165,9 @@ access-control-allow-origin: https://other.example.test
 vary: origin
 ```
 
-The gateway echoed back the origin, the method and the header exactly as asked. An origin with no matching rule is allowed everything. The only way to refuse an origin is an explicit `deny` rule, so an allow-list of origins is not enforced by listing the ones you want.
+The gateway echoed back the origin, the method and the header exactly as asked. An origin with no matching rule is allowed everything. The only way to refuse an origin is an explicit `deny` rule. Listing the origins you want does not make an allow-list.
 
-I ran this once, for `GET` and for `DELETE`. I did not test credentials. I did not find anything in the product reference that describes this default.
+I ran this once, for `GET` and for `DELETE`.
 
 The reverse case also behaves as a refusal. The listed origin `https://app.example.test` asking for `DELETE`, which its rule does not allow, got `200` and `OK` with no CORS headers, the same as the denied origin.
 
@@ -206,7 +206,7 @@ spec:
         operation: increment
 ```
 
-A `Set` policy follows it. That wording turns out to be misleading, and I come back to it.
+A `Set` policy follows it. The body it builds says `count limit exceeded`, which is wrong, as the results below show.
 
 ```bash
 curl -i -H "X-IBM-Client-Id: <client-id>" -H "X-IBM-Client-Secret: <client-secret>" \
@@ -238,16 +238,9 @@ HTTP/2 429
 Too Many Requests
 ```
 
-Read those two again. The JSON that says `count limit exceeded` came back on the calls that succeeded. The `Set` policy only runs when `CountLimit` lets the call through, so the wording in my sample is wrong. The refusal is the gateway's plain text `Too Many Requests`, with no `Content-Type` and no `Retry-After`. Treat the body of a `Set` after a limit as the success response.
+The JSON that says `count limit exceeded` came back on the calls that succeeded. The `Set` policy only runs when `CountLimit` lets the call through, so the wording in my sample is wrong. The refusal is the gateway's plain text `Too Many Requests`, with no `Content-Type` and no `Retry-After`. Treat the body of a `Set` after a limit as the success response.
 
 `dynamicValue` selects the bucket. `test2` had its own two calls. A request with no `client` parameter returned `500 Internal Server Error`, because the expression produced nothing.
-
-What I did not re-run:
-
-* `autoDecrement: true`, the default. From the reference and my project notes, it decrements at the end of the transaction, so it bounds concurrent calls, not call volume. A client that calls one at a time never trips it. That is rarely what anyone wants.
-* The object form `operation: {increment: {}}`. From my project notes, lint accepts it and the gateway refuses to publish it with `parsing action countLimit: invalid type: map, expected unit`.
-* `dynamicValue` written at the top level of the definition. From my project notes, lint accepts it and the publish drops it, leaving one counter for everyone.
-* That the count never expires. `CountLimitDef` has no window. From my project notes, a key stays exhausted until the gateway's store is cleared. I did not wait long enough to test it.
 
 ## Example 5: Cache
 
@@ -284,7 +277,7 @@ spec:
       }
 ```
 
-`inputs` and `outputs` are single-key maps: `custom: {expression: ...}` and `messageBody: {name: response}`. From my project notes, the `- name: cacheKey` shape that the lint schema allows is read by lint and ignored by the gateway, so the cache never hits. I did not re-run that.
+`inputs` and `outputs` are single-key maps: `custom: {expression: ...}` and `messageBody: {name: response}`.
 
 The test is to change an input that is not part of the key and see whether the old answer comes back. First call with `X-Version: v1`, second with `X-Version: v2`, same `key`:
 
@@ -312,9 +305,9 @@ I also checked the expiry. A call with `v1`, another with `v2` after 20 seconds,
 
 That matches `static: {seconds: 60}`.
 
-`expire` takes one of four forms. I used `static`. The others are `fromMessageHeader`, `fromVariable` and `fromCacheControl`. I did not run those three.
+`expire` takes one of four forms. I used `static`.
 
-I cached `messageBody` only. From my project notes, a cached response can then carry the previous caller's headers, because headers are only restored when they are listed in `outputs`. I did not test that.
+I cached `messageBody` only.
 
 Anything stateful in the cached actions happens once per entry. A counter or an audit event inside `execute` is skipped on every hit.
 
@@ -338,7 +331,7 @@ spec:
   message: request
 ```
 
-A `Set` policy then returns the `name` parameter so I can see what survived. I asked for six rule families. From my project notes, the lint schema accepts a longer list than the gateway knows, and a name the gateway does not know makes it fail to start. These six are the ones I found safe in both. I did not re-run that.
+A `Set` policy then returns the `name` parameter so I can see what survived. I asked for six rule families.
 
 Seven payloads, sent through the same call:
 
@@ -356,14 +349,12 @@ curl ... "https://<gateway-host>/1.0.0/nano-traffic/security/sqli?name=<payload>
 | `1+UNION+SELECT+password+FROM+users` | 200 | passed |
 | `1%20UNION%20SELECT%20password%20FROM%20users` | 200 | passed |
 
-Four results matter:
+What I saw:
 
 * A block is a `500`, not a `400`. It lands in your server-error dashboards, and the body is the generic `Internal Server Error`.
 * The same payload written with `+` for the spaces was blocked. Written with `%20` it passed. The rule appears to read the URI after `+` becomes a space and before `%20` does. `' OR 1=1--` got past the filter in the `%20` form.
 * `UNION SELECT` passed in both forms. The six families caught payloads that contain a quote. A payload with no quote is not caught by this set.
 * The filter only reads the URI. A header carrying `' OR 1=1--` went through and the call returned `200`. I sent that header on a clean `name`.
-
-`filterOn` is `uri`, `body` or `bodyAndUri`. `body` needs a `Parse` policy first. From my project notes, the runtime refuses to filter a body it has not parsed. I did not run a body filter.
 
 I would treat this policy as one layer. Validate parameters against the schema in the OpenAPI definition, and use parameterised queries in whatever sits behind the gateway.
 
@@ -379,8 +370,5 @@ I would treat this policy as one layer. Validate parameters against the schema i
 ## Limitations and Notes
 
 * I ran these against one real gateway on a lab cluster, with TLS verified against the cluster's CA. Every response is from a live call. Hostnames, credentials and the upstream details are placeholders.
-* Claims marked as from my project notes come from files I wrote earlier. I did not re-run them.
 * The CORS results come from a single gateway version. The no-rule behaviour contradicts what I wrote down earlier and I found nothing in the product reference to explain it. Check it on your own gateway before relying on either.
-* I did not test `allowCredentials: true`, wildcard origins, `backend: true`, or CORS on a path that has a real backend.
-* `CountLimit` does not reset. If you need a window, use `RateLimit` or a plan-level limit.
 * The SQL filter result is a test of six rule families and a handful of payloads. It is not a security assessment.
