@@ -99,6 +99,15 @@ The script writes `X-Incident-Status`, `X-Incident-Days`, `X-Triage` and `X-Inju
 
 ```yaml
 kind: Set
+apiVersion: api.ibm.com/v1
+metadata:
+  name: ins-claims-set-claim-ref
+  namespace: ins-claims
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   valueType: jsonata
   messageHeader:
@@ -116,6 +125,15 @@ One claim per policy, incident date and type:
 
 ```yaml
 kind: CountLimitDef
+apiVersion: api.ibm.com/v1
+metadata:
+  name: ins-claims-duplicate-check-def
+  namespace: ins-claims
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   max: 1
   autoDecrement: false
@@ -126,6 +144,15 @@ spec:
         dynamicValue: $body('request').policyNumber & '|' & $body('request').incident.date & '|' & $body('request').incident.type
 ---
 kind: CountLimit
+apiVersion: api.ibm.com/v1
+metadata:
+  name: ins-claims-duplicate-check
+  namespace: ins-claims
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   limits:
     - limitDef:
@@ -153,6 +180,15 @@ The assessor does not need the claimant's national ID or date of birth to assign
 
 ```yaml
 kind: Remove
+apiVersion: api.ibm.com/v1
+metadata:
+  name: ins-claims-remove-pii
+  namespace: ins-claims
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   message:
     messageName: request
@@ -171,6 +207,15 @@ A `Switch` on `incident.type` sets a variable:
 
 ```yaml
 kind: Switch
+apiVersion: api.ibm.com/v1
+metadata:
+  name: ins-claims-queue-switch
+  namespace: ins-claims
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   cases:
     - condition: $body('request').incident.type = 'motor'
@@ -201,6 +246,15 @@ Both lists must name `CustomError`:
 
 ```yaml
 kind: Retry
+apiVersion: api.ibm.com/v1
+metadata:
+  name: ins-claims-assessor-retry
+  namespace: ins-claims
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   delay: 200
   maxRetries: 1
@@ -209,9 +263,24 @@ spec:
     - ConnectionError
     - TimeoutError
     - CustomError
+  execute:
+    - $ref: ins-claims:ins-claims-assessor-switch:1.0.0
 ---
 kind: Try
+apiVersion: api.ibm.com/v1
+metadata:
+  name: ins-claims-assessor-try
+  namespace: ins-claims
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
+  execute:
+    - $ref: ins-claims:ins-claims-assessor-retry:1.0.0
+    - $ref: ins-claims:ins-claims-parse-assessor:1.0.0
+    - $ref: ins-claims:ins-claims-receipt:1.0.0
   catch:
     - errors:
         - InternalError

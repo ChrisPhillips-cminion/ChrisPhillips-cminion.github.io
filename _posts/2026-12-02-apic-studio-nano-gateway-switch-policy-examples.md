@@ -41,6 +41,15 @@ One API Studio project, one API called `nano-switch`, one operation per example.
 
 ```yaml
 kind: Set
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-switch-set-case-alpha
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   messageBody:
     messageName: response
@@ -57,6 +66,15 @@ The policy sequence extracts client credentials, authenticates, authorises, sets
 
 ```yaml
 kind: OperationSwitch
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-switch-operation-switch
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   cases:
     - conditions:
@@ -67,11 +85,40 @@ spec:
         - $ref: nanogw-policy-samples:nano-switch-basic:1.0.0
     - conditions:
         - verbPath:
+            path: /first-match
+            verb: GET
+      execute:
+        - $ref: nanogw-policy-samples:nano-switch-first-match:1.0.0
+    - conditions:
+        - verbPath:
+            path: /numeric
+            verb: GET
+      execute:
+        - $ref: nanogw-policy-samples:nano-switch-numeric:1.0.0
+    - conditions:
+        - verbPath:
+            path: /strings
+            verb: GET
+      execute:
+        - $ref: nanogw-policy-samples:nano-switch-strings:1.0.0
+    - conditions:
+        - verbPath:
+            path: /headers
+            verb: GET
+      execute:
+        - $ref: nanogw-policy-samples:nano-switch-headers:1.0.0
+    - conditions:
+        - verbPath:
             path: /resource/{id}
             verb: GET
       execute:
         - $ref: nanogw-policy-samples:nano-switch-resource:1.0.0
-    # /first-match, /numeric, /strings, /headers and /nested follow the same pattern
+    - conditions:
+        - verbPath:
+            path: /nested
+            verb: GET
+      execute:
+        - $ref: nanogw-policy-samples:nano-switch-nested-outer:1.0.0
 ```
 
 Calls look like this:
@@ -89,6 +136,15 @@ Without valid credentials the call returns `401 Unauthorized`. I tested no crede
 
 ```yaml
 kind: Switch
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-switch-basic
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   cases:
     - condition: "$queryParameter('request','case') = 'alpha'"
@@ -122,6 +178,15 @@ These two cases overlap on `apple`:
 
 ```yaml
 kind: Switch
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-switch-first-match
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   cases:
     - condition: "($queryParameter('request','value') = 'apple') or ($queryParameter('request','value') = 'banana')"
@@ -145,6 +210,15 @@ GET /first-match?value=apple
 
 ```yaml
 kind: Switch
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-switch-numeric
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   cases:
     - condition: "$number($queryParameter('request','value')) > 100"
@@ -169,6 +243,15 @@ The second case only tests `>= 50`. The `<= 100` in the response text is a label
 
 ```yaml
 kind: Switch
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-switch-strings
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   cases:
     - condition: "$contains($queryParameter('request','value'), 'urgent')"
@@ -197,6 +280,15 @@ The upper-case test compares the value with its own `$uppercase()`.
 
 ```yaml
 kind: Switch
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-switch-headers
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   cases:
     - condition: "$header('request','x-priority') = 'high'"
@@ -223,6 +315,15 @@ The OpenAPI path is `/resource/{id}`. `$pathParameter('id')` reads the `id` segm
 
 ```yaml
 kind: Switch
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-switch-resource
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   cases:
     - condition: "$pathParameter('id') = 'gold'"
@@ -246,7 +347,16 @@ spec:
 The `execute` list of a case holds policy references, and a switch is a policy. The outer switch routes on `primary`. When `primary=inner`, it runs a second switch that routes on `secondary`.
 
 ```yaml
-kind: Switch   # outer
+kind: Switch
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-switch-nested-outer
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   cases:
     - condition: "$queryParameter('request','primary') = 'inner'"
@@ -260,7 +370,16 @@ spec:
 ```
 
 ```yaml
-kind: Switch   # inner
+kind: Switch
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-switch-nested-inner
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   cases:
     - condition: "$queryParameter('request','secondary') = 'x'"

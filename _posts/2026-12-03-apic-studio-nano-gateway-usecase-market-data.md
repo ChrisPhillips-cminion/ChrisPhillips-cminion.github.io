@@ -44,6 +44,15 @@ CORS allows one origin, `https://dashboard.example.test`, and denies the rest wi
 
 ```yaml
 kind: ValidateAPISpecification
+apiVersion: api.ibm.com/v1
+metadata:
+  name: fin-marketdata-validate-query
+  namespace: fin-marketdata
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   input: request
   validate:
@@ -65,6 +74,15 @@ A `Switch` sets a request header from the query. `depth=full` costs 5, anything 
 
 ```yaml
 kind: Switch
+apiVersion: api.ibm.com/v1
+metadata:
+  name: fin-marketdata-switch-weight
+  namespace: fin-marketdata
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   cases:
     - condition: $queryParameter('request', 'depth') = 'full'
@@ -74,6 +92,15 @@ spec:
     - $ref: fin-marketdata:fin-marketdata-set-weight-top:1.0.0
 ---
 kind: Set
+apiVersion: api.ibm.com/v1
+metadata:
+  name: fin-marketdata-set-weight-full
+  namespace: fin-marketdata
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   messageHeader:
     messageName: request
@@ -88,6 +115,15 @@ The rate limit uses the weight:
 
 ```yaml
 kind: RateLimitDef
+apiVersion: api.ibm.com/v1
+metadata:
+  name: fin-marketdata-feed-allowance-def
+  namespace: fin-marketdata
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   max: 5
   intervalLen: 1
@@ -108,6 +144,15 @@ The `RateLimit` is the first policy inside the cache:
 
 ```yaml
 kind: Cache
+apiVersion: api.ibm.com/v1
+metadata:
+  name: fin-marketdata-cache-price
+  namespace: fin-marketdata
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   inputs:
     - custom:
@@ -136,6 +181,15 @@ The primary feed sits behind a circuit breaker. The secondary sits behind it in 
 
 ```yaml
 kind: Or
+apiVersion: api.ibm.com/v1
+metadata:
+  name: fin-marketdata-feed-failover
+  namespace: fin-marketdata
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   options:
     - - $ref: fin-marketdata:fin-marketdata-primary-breaker:1.0.0
@@ -144,6 +198,15 @@ spec:
       - $ref: fin-marketdata:fin-marketdata-set-feed-secondary:1.0.0
 ---
 kind: EnforceCircuitBreaker
+apiVersion: api.ibm.com/v1
+metadata:
+  name: fin-marketdata-primary-breaker
+  namespace: fin-marketdata
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   preventHalfOpen: true
   recoveryDuration: 10
@@ -157,6 +220,15 @@ spec:
     - $ref: fin-marketdata:fin-marketdata-throw-circuit-open:1.0.0
 ---
 kind: Try
+apiVersion: api.ibm.com/v1
+metadata:
+  name: fin-marketdata-feed-try
+  namespace: fin-marketdata
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   execute:
     - $ref: fin-marketdata:fin-marketdata-feed-failover:1.0.0

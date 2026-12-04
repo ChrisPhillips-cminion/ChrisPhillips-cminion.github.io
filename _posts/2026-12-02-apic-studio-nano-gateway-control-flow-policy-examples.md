@@ -52,6 +52,15 @@ Which policy for which job:
 
 ```yaml
 kind: If
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-flow-if-guard
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   condition: $exists($header('request', 'X-Mode'))
   execute:
@@ -62,6 +71,15 @@ The policy in the block copies the `X-Mode` header into a new `X-Guard-Mode` req
 
 ```yaml
 kind: Set
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-flow-set-guard
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   valueType: jsonata
   messageHeader:
@@ -75,6 +93,15 @@ A second `set` after the `If` builds the response and reports whether the block 
 
 ```yaml
 kind: Set
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-flow-set-guard-response
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   valueType: jsonata
   messageBody:
@@ -115,6 +142,15 @@ The condition was false, so the block did not run and `guarded` is `false`. Noth
 
 ```yaml
 kind: Throw
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-flow-throw-amount
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   error:
     CustomError:
@@ -127,6 +163,15 @@ An `If` on the parsed body decides whether to throw:
 
 ```yaml
 kind: If
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-flow-if-amount
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   condition: $exists($body('request').amount) and $number($body('request').amount) < 0
   execute:
@@ -162,6 +207,15 @@ HTTP/2 200
 
 ```yaml
 kind: If
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-flow-if-skip
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   condition: $queryParameter('request', 'skip') = 'true'
   execute:
@@ -171,6 +225,15 @@ spec:
 
 ```yaml
 kind: Return
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-flow-return
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   level: 2
 ```
@@ -179,6 +242,15 @@ After the `If` comes the normal response:
 
 ```yaml
 kind: Set
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-flow-set-normal
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   valueType: jsonata
   messageBody:
@@ -213,6 +285,15 @@ With `skip=true` the first `set` wrote its body, `Return` stopped the assembly a
 
 ```yaml
 kind: Try
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-flow-try-recover
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   execute:
     - $ref: nanogw-policy-samples:nano-flow-throw-unavailable:1.0.0
@@ -229,6 +310,15 @@ The `execute` block throws a `CustomError` with status `503`. The `catch` block 
 
 ```yaml
 kind: Set
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-flow-set-finally-header
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   messageHeader:
     messageName: request
@@ -241,6 +331,15 @@ A last `set` builds the final response and reads the header back:
 
 ```yaml
 kind: Set
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-flow-set-finally-report
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   valueType: jsonata
   messageBody:
@@ -269,16 +368,34 @@ I used the `finally` block for bookkeeping only.
 
 ```yaml
 kind: Or
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-flow-or-fallback
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   options:
-    - - $ref: nanogw-policy-samples:nano-flow-throw-primary:1.0.0
-    - - $ref: nanogw-policy-samples:nano-flow-set-fallback:1.0.0
+    - - $ref: 'nanogw-policy-samples:nano-flow-throw-primary:1.0.0'
+    - - $ref: 'nanogw-policy-samples:nano-flow-set-fallback:1.0.0'
 ```
 
 The first option throws a `ConnectionError`:
 
 ```yaml
 kind: Throw
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-flow-throw-primary
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   error:
     ConnectionError:
@@ -304,6 +421,15 @@ Use `Or` to choose between equivalent sources, like two backends. If you need to
 
 ```yaml
 kind: Block
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-flow-block-attack
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   header:
     denyList:

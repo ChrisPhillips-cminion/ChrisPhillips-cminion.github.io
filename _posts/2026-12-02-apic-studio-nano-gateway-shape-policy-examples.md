@@ -55,6 +55,15 @@ The test document for the body examples:
 
 ```yaml
 kind: Redact
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-shape-redact-body
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   message:
     messageName: request
@@ -69,6 +78,15 @@ A `set` after it returns the body, so the result is visible:
 
 ```yaml
 kind: Set
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-shape-echo-body
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   valueType: jsonata
   messageBody:
@@ -92,6 +110,15 @@ The same policy covers the envelope. `headers` and `queryParameters` are lists o
 
 ```yaml
 kind: Redact
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-shape-redact-envelope
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   message:
     messageName: request
@@ -105,6 +132,15 @@ A `set` reads the values back, the way the next policy or the backend would see 
 
 ```yaml
 kind: Set
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-shape-read-envelope
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   valueType: jsonata
   messageBody:
@@ -148,6 +184,15 @@ Without `?token=`:
 
 ```yaml
 kind: Remove
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-shape-remove-body
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   message:
     messageName: request
@@ -184,6 +229,15 @@ Neither failed. A path that does not exist was skipped.
 
 ```yaml
 kind: Transform
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-shape-transform-header
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   messageHeader:
     messageName: request
@@ -226,6 +280,15 @@ No error. The transform for the missing header was skipped and nothing was creat
 
 ```yaml
 kind: ValidateAPISpecification
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-shape-validate-request
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   input: request
   validate:

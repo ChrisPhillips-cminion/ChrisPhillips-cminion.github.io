@@ -45,6 +45,15 @@ Without valid credentials the same call returns `401 Unauthorized`. I tested no 
 
 ```yaml
 kind: Invoke
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-invoke-plain
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   endpoint:
     http:
@@ -82,6 +91,15 @@ The `/verb` operation uses a switch on a query parameter to run one invoke per v
 
 ```yaml
 kind: Switch
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-invoke-verb-switch
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   cases:
     - condition: "$queryParameter('request','verb') = 'POST'"
@@ -90,9 +108,20 @@ spec:
     - condition: "$queryParameter('request','verb') = 'PUT'"
       execute:
         - $ref: nanogw-policy-samples:nano-invoke-verb-put:1.0.0
-    # DELETE, PATCH, HEAD and OPTIONS follow the same pattern
+    - condition: "$queryParameter('request','verb') = 'DELETE'"
+      execute:
+        - $ref: nanogw-policy-samples:nano-invoke-verb-delete:1.0.0
+    - condition: "$queryParameter('request','verb') = 'PATCH'"
+      execute:
+        - $ref: nanogw-policy-samples:nano-invoke-verb-patch:1.0.0
+    - condition: "$queryParameter('request','verb') = 'HEAD'"
+      execute:
+        - $ref: nanogw-policy-samples:nano-invoke-verb-head:1.0.0
+    - condition: "$queryParameter('request','verb') = 'OPTIONS'"
+      execute:
+        - $ref: nanogw-policy-samples:nano-invoke-verb-options:1.0.0
   otherwise:
-    - $ref: nanogw-policy-samples:nano-invoke-plain:1.0.0   # GET
+    - $ref: nanogw-policy-samples:nano-invoke-plain:1.0.0
 ```
 
 ```bash
@@ -140,6 +169,15 @@ The URL is used as written. This is Example 1.
 
 ```yaml
 kind: Set
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-invoke-set-path-var
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   variable:
     name: identityProvidersPath
@@ -150,6 +188,15 @@ Then the invoke uses it:
 
 ```yaml
 kind: Invoke
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-invoke-urltype-variables
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   endpoint:
     http:
@@ -188,6 +235,15 @@ Three invoke policies, identical except for `version:`, sit behind a switch:
 
 ```yaml
 kind: Switch
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-invoke-version-switch
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   cases:
     - condition: "$queryParameter('request','version') = 'HTTP/1.0'"
@@ -221,6 +277,15 @@ The invoke writes to `healthCheckResult`. In code view the option is `output`:
 
 ```yaml
 kind: Invoke
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-invoke-intermediate
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   endpoint:
     http:
@@ -238,6 +303,15 @@ The `parse` policy reads the body of `healthCheckResult` as JSON. With no output
 
 ```yaml
 kind: Parse
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-invoke-parse-result
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   documentType:
     json: {}
@@ -248,6 +322,15 @@ A `set` policy copies the body into `response`:
 
 ```yaml
 kind: Set
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-invoke-copy-result
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   valueType: jsonata
   messageBody:
@@ -261,6 +344,15 @@ A second `set` puts the content type on the response:
 
 ```yaml
 kind: Set
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-invoke-copy-result-content-type
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   messageHeader:
     action: set
@@ -286,6 +378,15 @@ By default the invoke forwards a `405` and the backend body. `statusException` c
 
 ```yaml
 kind: Invoke
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-invoke-status-exception
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   endpoint:
     http:

@@ -91,12 +91,30 @@ Seven reasons. Each has an `If` that reads `X-Eligibility` and a `Throw` that re
 
 ```yaml
 kind: If
+apiVersion: api.ibm.com/v1
+metadata:
+  name: ins-motorquotes-guard-under-age
+  namespace: ins-motorquotes
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   condition: $header('request', 'X-Eligibility') = 'under-age'
   execute:
     - $ref: ins-motorquotes:ins-motorquotes-guard-under-age-throw:1.0.0
 ---
 kind: Throw
+apiVersion: api.ibm.com/v1
+metadata:
+  name: ins-motorquotes-guard-under-age-throw
+  namespace: ins-motorquotes
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   error:
     CustomError:
@@ -172,10 +190,19 @@ Quoting the same risk twice in a minute should give the same answer and the same
 
 ```yaml
 kind: Cache
+apiVersion: api.ibm.com/v1
+metadata:
+  name: ins-motorquotes-cache-quote
+  namespace: ins-motorquotes
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   inputs:
     - custom:
-        expression: $telemetry('client_id') & '|' & $body('request').driver.dateOfBirth & '|' & $string($body('request').driver.licenceYears) & ...
+        expression: $telemetry('client_id') & '|' & $body('request').driver.dateOfBirth & '|' & $string($body('request').driver.licenceYears) & '|' & $string($body('request').driver.convictions) & '|' & $string($body('request').driver.claimsLast5Years) & '|' & $body('request').vehicle.registration & '|' & $string($body('request').vehicle.year) & '|' & $string($body('request').vehicle.value) & '|' & $body('request').cover & '|' & $string($body('request').voluntaryExcess)
   outputs:
     - messageBody:
         name: response
@@ -196,22 +223,35 @@ After pricing, the quote is "stored". In this sample that means a call to one of
 
 ```yaml
 kind: LoadBalancer
+apiVersion: api.ibm.com/v1
+metadata:
+  name: ins-motorquotes-store-lb
+  namespace: ins-motorquotes
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   input: request
   output: core
   roundRobinHttp:
     verb: GET
     endpoints:
-      - endpoint:
-          url: http://echo.pi-sample.svc.cluster.local/instance
-          urlType: plain
-          version: HTTP/1.1
-          timeout: 10
-          persistentConnections: true
-        suspendTimeout: 60
-      - endpoint:
-          url: http://echo2.pi-sample.svc.cluster.local/instance
-          ...
+        - endpoint:
+            url: http://echo.pi-sample.svc.cluster.local/instance
+            urlType: plain
+            version: HTTP/1.1
+            timeout: 10
+            persistentConnections: true
+          suspendTimeout: 60
+        - endpoint:
+            url: http://echo2.pi-sample.svc.cluster.local/instance
+            urlType: plain
+            version: HTTP/1.1
+            timeout: 10
+            persistentConnections: true
+          suspendTimeout: 60
 ```
 
 A `Set` records `storedBy` from the answer's `instance`. The test makes six quotes with different vehicles and expects at least two different values of `storedBy`. The live run passes, so `output: core` works on a `LoadBalancer` and the body can be parsed after it.
@@ -220,6 +260,15 @@ The store is wrapped in `Try`. If it fails, the quote is still returned:
 
 ```yaml
 kind: Try
+apiVersion: api.ibm.com/v1
+metadata:
+  name: ins-motorquotes-store-try
+  namespace: ins-motorquotes
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   execute:
     - $ref: ins-motorquotes:ins-motorquotes-store-switch:1.0.0
@@ -260,6 +309,15 @@ Starts: 2027-01-01
 {% raw %}
 ```yaml
 kind: HandlebarsTemplate
+apiVersion: api.ibm.com/v1
+metadata:
+  name: ins-motorquotes-schedule-template
+  namespace: ins-motorquotes
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   input:
     - message: request
