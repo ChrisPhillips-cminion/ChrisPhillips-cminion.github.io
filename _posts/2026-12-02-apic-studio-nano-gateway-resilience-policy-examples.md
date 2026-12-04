@@ -41,6 +41,15 @@ curl -s \
 
 ```yaml
 kind: LoadBalancer
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-resilience-lb-round-robin
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   input: request
   output: response
@@ -48,6 +57,7 @@ spec:
     verb: GET
     endpoints:
       - endpoint:
+          name: echo-1
           url: http://echo.pi-sample.svc.cluster.local/instance
           urlType: plain
           version: HTTP/1.1
@@ -55,6 +65,7 @@ spec:
           persistentConnections: true
         suspendTimeout: 60
       - endpoint:
+          name: echo-2
           url: http://echo2.pi-sample.svc.cluster.local/instance
           urlType: plain
           version: HTTP/1.1
@@ -80,6 +91,15 @@ The calls alternate. The first one landed on `echo-2`. One call cannot tell a lo
 
 ```yaml
 kind: LoadBalancer
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-resilience-lb-weighted
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   input: request
   output: response
@@ -87,17 +107,21 @@ spec:
     verb: GET
     endpoints:
       - endpoint:
+          name: echo-1
           url: http://echo.pi-sample.svc.cluster.local/instance
           urlType: plain
           version: HTTP/1.1
           timeout: 10
+          persistentConnections: true
         suspendTimeout: 60
         weight: 9
       - endpoint:
+          name: echo-2
           url: http://echo2.pi-sample.svc.cluster.local/instance
           urlType: plain
           version: HTTP/1.1
           timeout: 10
+          persistentConnections: true
         suspendTimeout: 60
         weight: 1
 ```
@@ -117,11 +141,20 @@ Both members were used and the heavier one took 16 of the 20 calls.
 
 ```yaml
 kind: Retry
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-resilience-retry-flaky
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   delay: 300
   maxRetries: 2
   retryOn:
-    - InternalError
+    - CustomError
   execute:
     - $ref: nanogw-policy-samples:nano-resilience-invoke-flaky:1.0.0
 ```
@@ -130,6 +163,15 @@ The invoke inside has a `statusException` for `500`:
 
 ```yaml
 kind: Invoke
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-resilience-invoke-flaky
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   endpoint:
     http:
@@ -158,7 +200,7 @@ content-type: application/json
 
 `"call": 2` is the proof. The first attempt got a `500`, the runtime retried and the second attempt got a `200`. The caller never saw the failure. The call took 0.5 seconds.
 
-`retryOn` here took `InternalError`, an error type, and not a status code.
+`retryOn` takes an error type, not a status code. An invoke with `statusException` for `500` raises `CustomError`, so that is the type to list. `InternalError` would not match it.
 
 ## Example 4: retry gives up
 
@@ -166,11 +208,20 @@ The same policy against a backend that always fails:
 
 ```yaml
 kind: Retry
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-resilience-retry-exhausted
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   delay: 300
   maxRetries: 2
   retryOn:
-    - InternalError
+    - CustomError
     - ConnectionError
   execute:
     - $ref: nanogw-policy-samples:nano-resilience-invoke-fail:1.0.0
@@ -190,6 +241,15 @@ This took about 1.2 seconds. The caller got a `500` with the body `Internal Serv
 
 ```yaml
 kind: EnforceCircuitBreaker
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-resilience-circuit-breaker
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   preventHalfOpen: true
   recoveryDuration: 10
@@ -207,6 +267,15 @@ The invoke is the `/fail` one with `statusException` for `500`. The fallback thr
 
 ```yaml
 kind: Throw
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-resilience-throw-circuit-open
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   error:
     CustomError:

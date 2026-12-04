@@ -51,13 +51,36 @@ The rules live in a `CORS` resource that the API references:
 
 ```yaml
 kind: API
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-traffic
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  type: REST
+  description: "Worked CORS/CountLimit/Cache/SQLInjectionFilter patterns for the DataPower Nano Gateway."
 spec:
+  api-spec:
+    $path: ./nano-traffic-spec.yml
+  policy-sequence:
+    - $ref: nanogw-policy-samples:nano-traffic-sequence:1.0.0
+  uriSchemes:
+    $ref: nanogw-policy-samples:nano-traffic-uri:1.0.0
   cors:
-    $ref: 'nanogw-policy-samples:nano-traffic-cors:1.0.0'
+    $ref: nanogw-policy-samples:nano-traffic-cors:1.0.0
 ```
 
 ```yaml
 kind: CORS
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-traffic-cors
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   rules:
     - action: allow
@@ -190,6 +213,15 @@ HTTP/2 200
 
 ```yaml
 kind: CountLimitDef
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-traffic-limit-def
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   max: 2
   autoDecrement: false
@@ -202,12 +234,21 @@ spec:
 
 ```yaml
 kind: CountLimit
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-traffic-count-limit
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   limits:
     - limitDef:
         name: calls-per-window
         definition:
-          $ref: 'nanogw-policy-samples:nano-traffic-limit-def:1.0.0'
+          $ref: nanogw-policy-samples:nano-traffic-limit-def:1.0.0
         operation: increment
 ```
 
@@ -253,6 +294,15 @@ A `Cache` policy wraps a list of actions. On a miss it runs them and stores the 
 
 ```yaml
 kind: Cache
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-traffic-cache
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   inputs:
     - custom:
@@ -264,13 +314,22 @@ spec:
     static:
       seconds: 60
   execute:
-    - $ref: 'nanogw-policy-samples:nano-traffic-set-cache-response:1.0.0'
+    - $ref: nanogw-policy-samples:nano-traffic-set-cache-response:1.0.0
 ```
 
 The wrapped `Set` builds a body from the URL and a request header:
 
 ```yaml
 kind: Set
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-traffic-set-cache-response
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   valueType: jsonata
   messageBody:
@@ -322,6 +381,15 @@ The filter looks at the request before the rest of the assembly and refuses what
 
 ```yaml
 kind: SQLInjectionFilter
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-traffic-sqli
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   filterOn: uri
   injectionRules:

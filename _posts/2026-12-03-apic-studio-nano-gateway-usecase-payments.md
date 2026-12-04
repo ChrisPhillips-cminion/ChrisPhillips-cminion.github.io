@@ -72,12 +72,30 @@ Each guard is two small policies. An `If` holds the condition. A `Throw` holds t
 
 ```yaml
 kind: If
+apiVersion: api.ibm.com/v1
+metadata:
+  name: bank-payments-guard-idempotency-key
+  namespace: bank-payments
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   condition: $not($exists($header('request', 'Idempotency-Key')))
   execute:
     - $ref: bank-payments:bank-payments-guard-idempotency-key-throw:1.0.0
 ---
 kind: Throw
+apiVersion: api.ibm.com/v1
+metadata:
+  name: bank-payments-guard-idempotency-key-throw
+  namespace: bank-payments
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   error:
     CustomError:
@@ -154,6 +172,15 @@ A `Cache` policy keyed on the request is the idempotency store. The key combines
 
 ```yaml
 kind: Cache
+apiVersion: api.ibm.com/v1
+metadata:
+  name: bank-payments-idempotent-payment
+  namespace: bank-payments
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   inputs:
     - custom:
@@ -190,6 +217,15 @@ Three payments a minute per debtor, counted with a `RateLimit` whose definition 
 
 ```yaml
 kind: RateLimitDef
+apiVersion: api.ibm.com/v1
+metadata:
+  name: bank-payments-velocity-def
+  namespace: bank-payments
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   max: 3
   intervalLen: 1

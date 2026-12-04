@@ -41,16 +41,26 @@ The policy takes one of four options: `basic`, `oauth`, `jwt` or `anonymous`. `m
 
 ## Example 1: Basic credentials from literals
 
-The gateway holds the upstream credential and the caller never sees it. `basic.jsonata` takes a `username` and a `password`. Both are JSONata expressions, and the policy builds and encodes the pair.
+The gateway holds the upstream credential and the caller never sees it. In API Studio code view `basic.static` takes a `username` and a `password`, with `valueType: jsonata` next to it. The `username` is a JSONata expression. The `password` is a `$(svcPortalPassword)` reference to a user-defined property in the catalog settings, because publish validation rejects a literal password. The policy builds and encodes the pair.
 
 ```yaml
 kind: SetAuthorization
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-authz-probe-setbasic
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   message: request
   basic:
-    jsonata:
+    static:
       username: "'svc-portal'"
-      password: "'<upstream-password>'"
+      password: $(svcPortalPassword)
+    valueType: jsonata
 ```
 
 The inner single quotes are part of the value.
@@ -67,12 +77,22 @@ The caller sends an API key. The gateway turns it into the Basic credential a le
 
 ```yaml
 kind: SetAuthorization
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-authz-set-basic-mint
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   message: request
   basic:
-    jsonata:
+    static:
       username: "$header('request', 'X-Api-Key')"
-      password: "'<upstream-password>'"
+      password: $(svcPortalPassword)
+    valueType: jsonata
 ```
 
 ```bash
@@ -102,6 +122,15 @@ Internal Server Error
 
 ```yaml
 kind: SetAuthorization
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-authz-set-basic-incoming
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   message: request
   basic:
@@ -132,6 +161,15 @@ This mode is strict about the scheme:
 
 ```yaml
 kind: SetAuthorization
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-authz-set-jwt-incoming
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   message: request
   jwt:
@@ -167,6 +205,15 @@ Bad Request
 
 ```yaml
 kind: SetAuthorization
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-authz-set-oauth-incoming
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   message: request
   oAuth2:
@@ -189,6 +236,15 @@ A `Basic` header sent to this operation returned `400`.
 
 ```yaml
 kind: SetAuthorization
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-authz-set-anonymous
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   message: request
   anonymous: {}
@@ -205,10 +261,10 @@ The echo's header list had no `authorization` key at all.
 ## Summary
 
 - `useIncoming` forwarded the caller's header unchanged under `basic`, `jwt` and `oAuth2`.
-- `basic.jsonata` built a Basic credential from literals, and from a caller's `X-Api-Key` header.
+- `basic` built a Basic credential from literals, and from a caller's `X-Api-Key` header.
 - `jwt.useIncoming` rejected an opaque token with `400`. `oAuth2.useIncoming` forwarded it.
 - `anonymous` removed the header from what the backend received.
-- With the source header missing, `basic.jsonata` and `basic.useIncoming` returned `500`.
+- With the source header missing, `basic` and `basic.useIncoming` returned `500`.
 
 ## Limitations and Notes
 

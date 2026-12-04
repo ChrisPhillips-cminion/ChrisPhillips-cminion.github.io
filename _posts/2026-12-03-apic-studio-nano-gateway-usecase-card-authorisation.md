@@ -130,12 +130,30 @@ Each guard is an `If` and a `Throw`. The risk guard:
 
 ```yaml
 kind: If
+apiVersion: api.ibm.com/v1
+metadata:
+  name: bank-cardfraud-guard-risk
+  namespace: bank-cardfraud
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   condition: $header('request', 'X-Risk-Band') = 'high'
   execute:
     - $ref: bank-cardfraud:bank-cardfraud-guard-risk-throw:1.0.0
 ---
 kind: Throw
+apiVersion: api.ibm.com/v1
+metadata:
+  name: bank-cardfraud-guard-risk-throw
+  namespace: bank-cardfraud
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   error:
     CustomError:
@@ -154,6 +172,15 @@ Each card gets six units a minute. A low-risk authorisation costs 1 and a medium
 
 ```yaml
 kind: RateLimitDef
+apiVersion: api.ibm.com/v1
+metadata:
+  name: bank-cardfraud-card-allowance-def
+  namespace: bank-cardfraud
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   max: 6
   intervalLen: 1
@@ -182,6 +209,15 @@ Before the engine is called:
 
 ```yaml
 kind: Remove
+apiVersion: api.ibm.com/v1
+metadata:
+  name: bank-cardfraud-remove-cvv
+  namespace: bank-cardfraud
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   message:
     messageName: request
@@ -191,6 +227,15 @@ spec:
           - $.card.cvv
 ---
 kind: Redact
+apiVersion: api.ibm.com/v1
+metadata:
+  name: bank-cardfraud-redact-pan
+  namespace: bank-cardfraud
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   message:
     messageName: request
@@ -210,6 +255,15 @@ A real engine needs the real PAN to authorise. This sample shows where the redac
 
 ```yaml
 kind: Try
+apiVersion: api.ibm.com/v1
+metadata:
+  name: bank-cardfraud-engine-try
+  namespace: bank-cardfraud
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   execute:
     - $ref: bank-cardfraud:bank-cardfraud-engine-retry:1.0.0
@@ -225,6 +279,15 @@ spec:
         - $ref: bank-cardfraud:bank-cardfraud-stand-in-switch:1.0.0
 ---
 kind: Retry
+apiVersion: api.ibm.com/v1
+metadata:
+  name: bank-cardfraud-engine-retry
+  namespace: bank-cardfraud
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   delay: 200
   maxRetries: 1
@@ -237,6 +300,15 @@ spec:
     - $ref: bank-cardfraud:bank-cardfraud-engine-switch:1.0.0
 ---
 kind: Switch
+apiVersion: api.ibm.com/v1
+metadata:
+  name: bank-cardfraud-stand-in-switch
+  namespace: bank-cardfraud
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   cases:
     - condition: $body('request').amount <= 30

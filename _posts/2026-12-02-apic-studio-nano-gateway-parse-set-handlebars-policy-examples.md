@@ -42,6 +42,15 @@ Without a `parse`, every JSONata expression sees the body as an opaque value. Th
 
 ```yaml
 kind: Parse
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-message-parse-json
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   input: request
   documentType:
@@ -54,6 +63,15 @@ A `set` then uses real types: a string function on a string and arithmetic on a 
 
 ```yaml
 kind: Set
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-message-set-parse-json-response
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   valueType: jsonata
   messageBody:
@@ -92,6 +110,15 @@ Bad Request
 
 ```yaml
 kind: Parse
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-message-parse-detect
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   input: request
   documentType:
@@ -125,6 +152,15 @@ There was no error. `probe` is missing, because the body was not parsed into an 
 
 ```yaml
 kind: Parse
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-message-parse-binary
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   input: request
   documentType:
@@ -136,13 +172,27 @@ A Lua script can read it, because `body:read()` returns a `Buffer`:
 
 ```yaml
 kind: LuaScript
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-message-read-binary
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   source: |
+    -- Gateway pattern: read an opaque (binary) message body.
+    -- `Parse(binary)` deliberately does not interpret the payload, so JSONata
+    -- cannot see it at all ($body() raises T0410 "Must be a string"); Lua gets a
+    -- Buffer object instead. `#buf` is the byte length and `buf:tostring()` the
+    -- contents - only call that when the payload really is text.
     local req = context:get_message('request')
     local resp = context:create_message('response')
-
+    
     local buf = req.body:read()
-
+    
     resp.body:write({
       bodyType = 'binary',
       bytes = #buf,
@@ -170,6 +220,15 @@ HTTP/2 200
 
 ```yaml
 kind: Set
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-message-set-method
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   messageMethod:
     messageName: request
@@ -180,6 +239,15 @@ A `set` carries one target only: `messageBody`, `messageHeader`, `messageMethod`
 
 ```yaml
 kind: Set
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-message-set-uri
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   messageUri:
     messageName: request
@@ -194,6 +262,15 @@ spec:
 
 ```yaml
 kind: Set
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-message-set-rewrite-response
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   valueType: jsonata
   messageBody:
@@ -224,6 +301,15 @@ A body written without `valueType: jsonata` is sent as text and not evaluated:
 
 ```yaml
 kind: Set
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-message-set-literal
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   messageBody:
     messageName: response
@@ -250,6 +336,15 @@ The `$uppercase('x')` came back as written. Without `valueType: jsonata` under `
 {% raw %}
 ```yaml
 kind: HandlebarsTemplate
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-message-handlebars
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   input:
     - message: request
@@ -266,6 +361,15 @@ spec:
 
 ```yaml
 kind: Set
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-message-set-handlebars-header
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   messageHeader:
     action: set

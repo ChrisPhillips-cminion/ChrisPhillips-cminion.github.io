@@ -45,6 +45,15 @@ The provider sends the consent ID in `X-Consent-Id` and the scopes it was grante
 
 ```yaml
 kind: CORS
+apiVersion: api.ibm.com/v1
+metadata:
+  name: bank-openbanking-cors
+  namespace: bank-openbanking
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   rules:
     - action: allow
@@ -71,6 +80,15 @@ The test sends a preflight `OPTIONS` from the allowed origin and expects `Access
 
 ```yaml
 kind: Block
+apiVersion: api.ibm.com/v1
+metadata:
+  name: bank-openbanking-block-scanners
+  namespace: bank-openbanking
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   header:
     denyList:
@@ -80,6 +98,15 @@ spec:
         value: Nikto/2.1.6
 ---
 kind: Block
+apiVersion: api.ibm.com/v1
+metadata:
+  name: bank-openbanking-block-debug
+  namespace: bank-openbanking
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   queryParam:
     denyList:
@@ -100,19 +127,100 @@ Three `If` and `Throw` pairs:
 
 ```yaml
 kind: If
+apiVersion: api.ibm.com/v1
+metadata:
+  name: bank-openbanking-guard-consent-id
+  namespace: bank-openbanking
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   condition: $not($exists($header('request', 'X-Consent-Id')))
-  # -> 403 "no consent supplied"
+  execute:
+    - $ref: bank-openbanking:bank-openbanking-guard-consent-id-throw:1.0.0
+---
+kind: Throw
+apiVersion: api.ibm.com/v1
+metadata:
+  name: bank-openbanking-guard-consent-id-throw
+  namespace: bank-openbanking
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
+spec:
+  error:
+    CustomError:
+      message: no consent supplied
+      messageType: plain
+      status: 403
 ---
 kind: If
+apiVersion: api.ibm.com/v1
+metadata:
+  name: bank-openbanking-guard-scope-present
+  namespace: bank-openbanking
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   condition: $not($exists($header('request', 'X-Consent-Scope')))
-  # -> 403 "consent scope is missing"
+  execute:
+    - $ref: bank-openbanking:bank-openbanking-guard-scope-present-throw:1.0.0
+---
+kind: Throw
+apiVersion: api.ibm.com/v1
+metadata:
+  name: bank-openbanking-guard-scope-present-throw
+  namespace: bank-openbanking
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
+spec:
+  error:
+    CustomError:
+      message: consent scope is missing
+      messageType: plain
+      status: 403
 ---
 kind: If
+apiVersion: api.ibm.com/v1
+metadata:
+  name: bank-openbanking-guard-scope-balances
+  namespace: bank-openbanking
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   condition: $not($contains($header('request', 'X-Consent-Scope'), 'balances'))
-  # -> 403 "consent does not cover balances"
+  execute:
+    - $ref: bank-openbanking:bank-openbanking-guard-scope-balances-throw:1.0.0
+---
+kind: Throw
+apiVersion: api.ibm.com/v1
+metadata:
+  name: bank-openbanking-guard-scope-balances-throw
+  namespace: bank-openbanking
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
+spec:
+  error:
+    CustomError:
+      message: consent does not cover balances
+      messageType: plain
+      status: 403
 ```
 
 Order matters. `$contains` on a missing header gives no result, and an `If` cannot evaluate that, so the presence check runs first. I saw that behaviour in the earlier JSONata work, not in this project. The transactions route has the same pair with `transactions`. The test calls balances with a scope of `transactions` and expects the `403` and the message.
@@ -129,6 +237,15 @@ A `Transform` upper-cases `X-Request-Id`, so logs and the backend see one form:
 
 ```yaml
 kind: Transform
+apiVersion: api.ibm.com/v1
+metadata:
+  name: bank-openbanking-upper-request-id
+  namespace: bank-openbanking
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   messageHeader:
     messageName: request
@@ -146,12 +263,30 @@ PSD2 limits how often a provider may read an account without the customer presen
 
 ```yaml
 kind: If
+apiVersion: api.ibm.com/v1
+metadata:
+  name: bank-openbanking-if-unattended
+  namespace: bank-openbanking
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   condition: $not($exists($header('request', 'PSU-IP-Address')))
   execute:
     - $ref: bank-openbanking:bank-openbanking-unattended-limit:1.0.0
 ---
 kind: RateLimitDef
+apiVersion: api.ibm.com/v1
+metadata:
+  name: bank-openbanking-unattended-limit-def
+  namespace: bank-openbanking
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   max: 4
   intervalLen: 1
@@ -171,6 +306,15 @@ A caller can send any value in `PSU-IP-Address`, including a made-up one, and sk
 
 ```yaml
 kind: Cache
+apiVersion: api.ibm.com/v1
+metadata:
+  name: bank-openbanking-cache-balances
+  namespace: bank-openbanking
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   inputs:
     - custom:
@@ -198,6 +342,15 @@ The OpenAPI document says `fromDate` is required and both dates match `YYYY-MM-D
 
 ```yaml
 kind: ValidateAPISpecification
+apiVersion: api.ibm.com/v1
+metadata:
+  name: bank-openbanking-validate-query
+  namespace: bank-openbanking
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   input: request
   validate:
@@ -221,6 +374,15 @@ Next a `Switch` sets the page size. The provider may ask for up to 1000. The acc
 
 ```yaml
 kind: Switch
+apiVersion: api.ibm.com/v1
+metadata:
+  name: bank-openbanking-switch-limit
+  namespace: bank-openbanking
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   cases:
     - condition: $exists($queryParameter('request', 'limit'))
@@ -230,6 +392,15 @@ spec:
     - $ref: bank-openbanking:bank-openbanking-set-limit-default:1.0.0
 ---
 kind: Set
+apiVersion: api.ibm.com/v1
+metadata:
+  name: bank-openbanking-set-limit-clamped
+  namespace: bank-openbanking
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   valueType: jsonata
   variable:

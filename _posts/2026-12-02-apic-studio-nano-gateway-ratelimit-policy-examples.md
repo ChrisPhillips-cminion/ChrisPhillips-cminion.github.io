@@ -41,6 +41,15 @@ In API Studio a limit is two resources. A `RateLimitDef` holds the numbers. The 
 
 ```yaml
 kind: RateLimitDef
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-ratelimit-def-quota
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   max: 3
   intervalLen: 1
@@ -54,6 +63,15 @@ spec:
 
 ```yaml
 kind: RateLimit
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-ratelimit-consume
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   limits:
     - limitDef:
@@ -100,6 +118,15 @@ Key the limit on a header the caller sends:
 
 ```yaml
 kind: RateLimitDef
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-ratelimit-def-tenant
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   max: 2
   intervalLen: 1
@@ -134,6 +161,15 @@ Three calls with `acme` and one with `globex`:
 
 ```yaml
 kind: RateLimitDef
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-ratelimit-def-weighted
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   max: 10
   intervalLen: 1
@@ -177,6 +213,15 @@ The runtime did not fall back to a weight of 1.
 
 ```yaml
 kind: RateLimit
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-ratelimit-refund
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   limits:
     - limitDef:
@@ -211,6 +256,15 @@ With `continue` the counter still moves but nothing is refused:
 
 ```yaml
 kind: RateLimitDef
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-ratelimit-def-continue
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   max: 1
   intervalLen: 1
@@ -237,6 +291,15 @@ The second and third calls were over the limit and still reached the backend.
 
 ```yaml
 kind: RateLimitDef
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-ratelimit-def-return500
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   max: 1
   intervalLen: 1

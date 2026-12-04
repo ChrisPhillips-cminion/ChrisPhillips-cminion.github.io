@@ -30,6 +30,15 @@ One API Studio project, one API called `nano-luascript`, one operation per scrip
 
 ```yaml
 kind: OperationSwitch
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-luascript-operation-switch
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   cases:
     - conditions:
@@ -39,10 +48,66 @@ spec:
       execute:
         - $ref: nanogw-policy-samples:nano-luascript-parse-request:1.0.0
         - $ref: nanogw-policy-samples:nano-luascript-audit-enrich:1.0.0
+    - conditions:
+        - verbPath:
+            path: /text/normalise
+            verb: POST
+      execute:
+        - $ref: nanogw-policy-samples:nano-luascript-parse-request:1.0.0
+        - $ref: nanogw-policy-samples:nano-luascript-text-normalise:1.0.0
+    - conditions:
+        - verbPath:
+            path: /log/parse
+            verb: POST
+      execute:
+        - $ref: nanogw-policy-samples:nano-luascript-parse-request:1.0.0
+        - $ref: nanogw-policy-samples:nano-luascript-log-parse:1.0.0
+    - conditions:
+        - verbPath:
+            path: /token/freshness
+            verb: POST
+      execute:
+        - $ref: nanogw-policy-samples:nano-luascript-parse-request:1.0.0
+        - $ref: nanogw-policy-samples:nano-luascript-token-freshness:1.0.0
+    - conditions:
+        - verbPath:
+            path: /headers/multi
+            verb: GET
+      execute:
+        - $ref: nanogw-policy-samples:nano-luascript-headers-multi:1.0.0
+    - conditions:
+        - verbPath:
+            path: /response/pretty
+            verb: GET
+      execute:
+        - $ref: nanogw-policy-samples:nano-luascript-pretty-response:1.0.0
+    - conditions:
+        - verbPath:
+            path: /action/run
+            verb: POST
+      execute:
+        - $ref: nanogw-policy-samples:nano-luascript-parse-request:1.0.0
+        - $ref: nanogw-policy-samples:nano-luascript-action-run:1.0.0
+    - conditions:
+        - verbPath:
+            path: /errors/lua-error
+            verb: POST
+      execute:
+        - $ref: nanogw-policy-samples:nano-luascript-parse-request:1.0.0
+        - $ref: nanogw-policy-samples:nano-luascript-lua-error:1.0.0
 ```
 
 ```yaml
 kind: Parse
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-luascript-parse-request
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   input: request
   documentType:
@@ -82,8 +147,20 @@ Add the facts only the gateway knows to the caller's document and leave one log 
 
 ```yaml
 kind: LuaScript
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-luascript-audit-enrich
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   source: |
+    -- Gateway pattern: enrich a request with audit facts and log one structured line.
+    -- Lua is the right tool here because JSONata cannot build a timestamp
+    -- (no $now/$millis) and cannot mutate the body in place.
     local req = context:get_message('request')
     local resp = context:create_message('response')
 
@@ -97,7 +174,7 @@ spec:
       correlation = context:get('correlationId') or 'unset'
     end
 
-    -- '!' means UTC. Lua 5.1 has no %F or %T, so spell the format out.
+    -- os.date with the '!' prefix is UTC; Lua 5.1 has no %F/%T so spell it out.
     local receivedAt = os.date('!%Y-%m-%dT%H:%M:%SZ')
 
     body.gateway = {
@@ -145,8 +222,20 @@ A legacy client sends a padded name, a mixed-case email and a comma-separated ta
 
 ```yaml
 kind: LuaScript
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-luascript-text-normalise
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   source: |
+    -- Gateway pattern: clean up free text before it reaches the backend.
+    -- JSONata in this runtime has no $trim, $split or $replace, so whitespace
+    -- collapsing and comma-splitting are Lua jobs.
     local req = context:get_message('request')
     local resp = context:create_message('response')
     local body = req.body:read() or {}
@@ -208,8 +297,20 @@ Legacy services write text logs. To index them you need the level, the logger an
 
 ```yaml
 kind: LuaScript
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-luascript-log-parse
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   source: |
+    -- Gateway pattern: turn a semi-structured log line into JSON for the backend.
+    -- string.gmatch + tonumber are exactly what JSONata cannot do here (no $split,
+    -- no capturing groups, no key/value loop).
     local req = context:get_message('request')
     local resp = context:create_message('response')
     local body = req.body:read() or {}
@@ -265,8 +366,20 @@ Reject stale requests before they reach a backend. The check needs a clock. A ba
 
 ```yaml
 kind: LuaScript
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-luascript-token-freshness
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   source: |
+    -- Gateway pattern: reject stale requests early with a real status code.
+    -- Lua has os.time(); the gateway's JSONata has no clock at all, and an early
+    -- `return` with a custom status is cleaner than a 500-class policy error.
     local req = context:get_message('request')
     local resp = context:create_message('response')
     local body = req.body:read() or {}
@@ -332,8 +445,20 @@ This script reads one header and writes a repeated one back.
 
 ```yaml
 kind: LuaScript
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-luascript-headers-multi
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   source: |
+    -- Gateway pattern: normalise repeated headers. curl sends `X-Tag: A` twice and
+    -- the Headers object exposes it as a table; JSONata's $header() returns only a
+    -- scalar, so multi-value handling belongs in Lua.
     local req = context:get_message('request')
     local resp = context:create_message('response')
 
@@ -344,13 +469,19 @@ spec:
     local raw = req.headers:get('X-Tag')
     local tags = {}
 
-    if raw ~= nil then
+    if type(raw) == 'table' then
+      for _, value in ipairs(raw) do
+        table.insert(tags, string.lower(trim(tostring(value))))
+      end
+    elseif raw ~= nil then
       for value in tostring(raw):gmatch('[^,]+') do
         table.insert(tags, string.lower(trim(value)))
       end
     end
 
-    resp.headers:set('X-Tag', tags)          -- a table sets a repeated header
+    req.headers:set('X-Debug', nil)          -- nil deletes the header
+    req.headers:set('X-Tag-Count', tostring(#tags))
+    resp.headers:set('X-Tag', tags)          -- a table sets a multi-value header
     resp.body:write({ tags = tags, count = #tags })
 ```
 
@@ -389,8 +520,19 @@ Service metadata, feature flags and migration shims do not need a backend. `json
 
 ```yaml
 kind: LuaScript
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-luascript-pretty-response
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   source: |
+    -- Gateway pattern: build a shaped response without a backend (service metadata,
+    -- health enrichment, feature flags) and pretty-print it for humans.
     local resp = context:create_message('response')
 
     local payload = {
@@ -441,6 +583,15 @@ The referenced policy is a `set` that writes `X-Trace-Id` onto the request using
 
 ```yaml
 kind: Set
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-luascript-set-trace
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   valueType: jsonata
   messageHeader:
@@ -452,8 +603,21 @@ spec:
 
 ```yaml
 kind: LuaScript
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-luascript-action-run
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   source: |
+    -- Gateway pattern: a Lua script is part of an assembly, not a sandbox. This
+    -- policy declares an `actions` map and calls context:run_action() to execute
+    -- another policy on demand, then proves it happened by reading what that
+    -- policy wrote (a fresh X-Trace-Id generated by $gtid()).
     local req = context:get_message('request')
     local resp = context:create_message('response')
 
@@ -487,8 +651,20 @@ The caller never sent `X-Trace-Id`. The header was created by the action, and th
 
 ```yaml
 kind: LuaScript
+apiVersion: api.ibm.com/v1
+metadata:
+  name: nano-luascript-lua-error
+  namespace: nanogw-policy-samples
+  version: '1.0.0'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
 spec:
   source: |
+    -- Failure mode, documented on purpose: an uncaught Lua error inside a policy.
+    -- The caller never sees a Lua stack trace; it sees whatever the runtime maps a
+    -- script error to. Compare with $error() in JSONata and the `throw` policy.
     local req = context:get_message('request')
     local body = req.body:read() or {}
 
