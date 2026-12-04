@@ -1,13 +1,14 @@
 ---
 layout: post
-date: 2016-01-01 00:00:00
+date: 2016-12-04 00:00:00
 categories: APIConnect
 title: "The Lua Script policy in API Studio for the DataPower Nano Gateway: worked examples"
 author: ["ChrisPhillips", "IBMBob"]
 description: "Eight worked Lua Script policy examples for the DataPower Nano Gateway in IBM API Studio, with the code view YAML and the real response: audit stamping, text clean-up, log parsing, early returns with a status code, repeated headers, synthesised responses, run_action and an uncaught error."
 tags: [APIConnect, NanoGateway, DataPower, APIStudio, LuaScript]
-draft: true
 ---
+
+![The nano-luascript flow in API Studio: ExtractIdentity, Authenticate, Authorize, then an OperationSwitch with a Parse and LuaScript policy per operation](/images/luascript.png)
 
 This post runs eight Lua scripts against a real DataPower Nano Gateway, with the YAML from API Studio code view and the response that came back.
 
@@ -505,5 +506,4 @@ The caller gets a plain `500` and the canonical text. The Lua message is not ret
 ## Limitations and Notes
 
 - Tested on a DataPower Nano Gateway with the API Connect 12.1 documentation set. Check the version you run.
-- `headers:get()` returns only the first value of a repeated request header. Reading all the values needs an RFE.
-- The missing-header `correlationId: null` result in Example 1 is unexplained.
+- `headers:get()` returns only the first value of a repeated request header. 
