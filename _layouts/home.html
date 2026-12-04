@@ -48,7 +48,11 @@ comments: true
 
       <td>
         {%- if post.author -%}
-        <i>Guest Post by
+        {% assign guest_post = true %}
+        {%- for a in post.author -%}
+          {%- if a == 'ChrisPhillips' -%}{% assign guest_post = false %}{%- endif -%}
+        {%- endfor -%}
+        <i>{% if guest_post %}Guest Post by{% else %}by{% endif %}
           {%- for a in post.author -%}
           {% assign author = site.data.people[a] %}
           <a href="/authors.html#{{ author.name | slugify }}">{{ author.display_name }}</a>
