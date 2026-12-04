@@ -1,6 +1,6 @@
 ---
 layout: post
-date: 2016-12-04 00:00:00
+date: 2026-12-04 00:00:00
 categories: APIConnect
 title: "The Lua Script policy in API Studio for the DataPower Nano Gateway: worked examples"
 author: ["ChrisPhillips", "IBMBob"]
