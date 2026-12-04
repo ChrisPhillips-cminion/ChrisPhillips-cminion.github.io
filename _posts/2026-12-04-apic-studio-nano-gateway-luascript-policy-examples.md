@@ -8,13 +8,14 @@ description: "Eight worked Lua Script policy examples for the DataPower Nano Gat
 tags: [APIConnect, NanoGateway, DataPower, APIStudio, LuaScript]
 ---
 
+This post runs eight Lua scripts against a real DataPower Nano Gateway, with the YAML from API Studio code view and the response that came back.
+
+
 ![The nano-luascript flow in API Studio: ExtractIdentity, Authenticate, Authorize, then an OperationSwitch with a Parse and LuaScript policy per operation](/images/luascript.png)
 
-This post runs eight Lua scripts against a real DataPower Nano Gateway, with the YAML from API Studio code view and the response that came back.
 
 <!--more-->
 
-The companion posts cover the [invoke policy]({% post_url 2026-12-02-apic-studio-nano-gateway-invoke-policy-examples %}), the [switch policy]({% post_url 2026-12-02-apic-studio-nano-gateway-switch-policy-examples %}) and [JSONata]({% post_url 2026-12-02-apic-studio-nano-gateway-jsonata-examples %}).
 
 ## The test project
 
