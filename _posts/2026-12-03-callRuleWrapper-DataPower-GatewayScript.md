@@ -1,6 +1,6 @@
 ---
 layout: post
-date: 2016-01-03 00:00:00
+date: 2016-12-03 00:00:00
 categories: DataPower
 title: "Using ms.callRuleWrapper() in DataPower GatewayScript"
 author: ["ChrisPhillips"]
