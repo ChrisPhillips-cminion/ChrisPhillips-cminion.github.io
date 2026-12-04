@@ -17,6 +17,11 @@ This post runs eight Lua scripts against a real DataPower Nano Gateway, with the
 <!--more-->
 
 
+**Contents**
+
+* TOC
+{:toc}
+
 ## The test project
 
 One API Studio project, one API called `nano-luascript`, one operation per script. There is no backend. Every response is built by the script.
@@ -195,7 +200,7 @@ x-normalised: true
 
 `gsub` returns two values: the string and the number of substitutions. `trim` wraps the call in parentheses to keep the string.
 
-Nano Gateway 1.2 JSONata has `$trim`, `$split` and `$join`, so a clean-up this simple can also be done in a `set` policy. See the [JSONata post]({% post_url 2026-12-02-apic-studio-nano-gateway-jsonata-examples %}).
+Nano Gateway 1.2 JSONata has `$trim`, `$split` and `$join`, so a clean-up this simple can also be done in a `set` policy. See the JSONata post.
 
 ## Example 3: parse a log line
 

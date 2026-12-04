@@ -13,7 +13,12 @@ RateLimit counts calls inside a window. This post runs seven variations against 
 
 <!--more-->
 
-The [traffic post]({% post_url 2026-12-02-apic-studio-nano-gateway-traffic-policy-examples %}) covers `CountLimit`.
+The traffic post covers `CountLimit`.
+
+**Contents**
+
+* TOC
+{:toc}
 
 ## The test project
 

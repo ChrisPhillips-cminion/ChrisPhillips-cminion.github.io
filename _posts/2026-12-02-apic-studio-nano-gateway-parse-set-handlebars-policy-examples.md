@@ -13,7 +13,12 @@ This post runs the Nano Gateway `Parse`, `Set` and `HandlebarsTemplate` policies
 
 <!--more-->
 
-The [JSONata post]({% post_url 2026-12-02-apic-studio-nano-gateway-jsonata-examples %}) already uses `set` with `valueType: jsonata` in every example. This one covers the parts that post does not: `Parse`, the method and URI targets, literal bodies without `valueType: jsonata`, and Handlebars.
+The JSONata post already uses `set` with `valueType: jsonata` in every example. This one covers the parts that post does not: `Parse`, the method and URI targets, literal bodies without `valueType: jsonata`, and Handlebars.
+
+**Contents**
+
+* TOC
+{:toc}
 
 ## The test project
 
@@ -157,7 +162,7 @@ HTTP/2 200
 {"bodyType":"binary","bytes":53,"text":"{\"note\":\"binary documents arrive as a base64 string\"}"}
 ```
 
-`#buf` is the byte count. `buf:tostring()` copies the payload into a Lua string. The [Lua post]({% post_url 2026-12-02-apic-studio-nano-gateway-luascript-policy-examples %}) covers the rest of the Lua surface.
+`#buf` is the byte count. `buf:tostring()` copies the payload into a Lua string. The Lua post covers the rest of the Lua surface.
 
 ## Example 4: rewrite the method and URI
 

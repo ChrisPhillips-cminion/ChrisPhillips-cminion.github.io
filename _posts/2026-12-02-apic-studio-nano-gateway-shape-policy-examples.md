@@ -13,7 +13,12 @@ draft: true
 
 <!--more-->
 
-The [message post]({% post_url 2026-12-02-apic-studio-nano-gateway-parse-set-handlebars-policy-examples %}) covers `Parse`, which all the body examples below depend on.
+The message post covers `Parse`, which all the body examples below depend on.
+
+**Contents**
+
+* TOC
+{:toc}
 
 ## The test project
 

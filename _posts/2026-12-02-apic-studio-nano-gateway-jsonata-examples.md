@@ -13,7 +13,12 @@ This post runs eleven JSONata patterns on the DataPower Nano Gateway, with the Y
 
 <!--more-->
 
-The companion posts cover the [invoke policy]({% post_url 2026-12-02-apic-studio-nano-gateway-invoke-policy-examples %}), the [switch policy]({% post_url 2026-12-02-apic-studio-nano-gateway-switch-policy-examples %}) and the [Lua Script policy]({% post_url 2026-12-02-apic-studio-nano-gateway-luascript-policy-examples %}).
+The companion posts cover the invoke policy, the switch policy and the Lua Script policy.
+
+**Contents**
+
+* TOC
+{:toc}
 
 ## The test project
 
@@ -46,7 +51,7 @@ spec:
       { "correlationId": $variable('correlationId') }
 ```
 
-`valueType` sits directly under `spec`, next to `messageBody` or `variable`. The default is not in the documentation. Leave `valueType: jsonata` out and the expression comes back as literal text, with one exception: the default is variable resolution, so `$(myVar)` in the string is replaced, and nothing else is evaluated. The [message post]({% post_url 2026-12-02-apic-studio-nano-gateway-parse-set-handlebars-policy-examples %}) shows that happening.
+`valueType` sits directly under `spec`, next to `messageBody` or `variable`. The default is not in the documentation. Leave `valueType: jsonata` out and the expression comes back as literal text, with one exception: the default is variable resolution, so `$(myVar)` in the string is replaced, and nothing else is evaluated. The message post shows that happening.
 
 An expression runs against its own message, not the request. A bare `orderId` in an expression that writes to `response` is nothing. Request data comes through the context functions: `$body('request').orderId`, `$header('request', 'X-Foo')`, `$queryParameter('request', 'q')`.
 

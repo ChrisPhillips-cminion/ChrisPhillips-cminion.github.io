@@ -13,11 +13,16 @@ A payment API has one rule that matters more than the rest: a client that retrie
 
 <!--more-->
 
+**Contents**
+
+* TOC
+{:toc}
+
 ## Read this first
 
 I published this API to the `sandbox` catalog of a lab cluster running API Connect 12.1 and ran the live test script against it. The result is 68 assertions passed, 0 failed.
 
-The first live run did not look like that. It passed 40 and failed 28. Every one of the 28 had the same cause, and it was the test script, not the API. It is in [Step 6](#step-6-forward-the-bearer-token), because it will catch you too.
+The first live run did not look like that. It passed 40 and failed 28. Every one of the 28 had the same cause, and it was the test script, not the API. It is in Step 6, because it will catch you too.
 
 Offline, before the live run:
 
@@ -57,7 +62,7 @@ The order is the design. Cheap checks come first and anything that costs the cli
 
 ## Step 1: validate the shape
 
-`ValidateAPISpecification` checks the body against the OpenAPI schema. The spec asks for two IBANs of at most 42 characters, an `amount` of at least `0.01`, a `currency` of `GBP`, `EUR` or `USD`, and a `reference` of at most 35 characters. A body that breaks any of that returns a plain `400`, as the [shape post]({% post_url 2026-12-02-apic-studio-nano-gateway-shape-policy-examples %}) showed.
+`ValidateAPISpecification` checks the body against the OpenAPI schema. The spec asks for two IBANs of at most 42 characters, an `amount` of at least `0.01`, a `currency` of `GBP`, `EUR` or `USD`, and a `reference` of at most 35 characters. A body that breaks any of that returns a plain `400`, as the shape post showed.
 
 The test script sends nine bad bodies and expects `400` for each: a missing field, a negative amount, zero, `"ten"`, `JPY`, a long reference. A body that is not JSON is the tenth.
 
@@ -83,11 +88,11 @@ spec:
 
 The bearer guard is the same with `Authorization` and a `401`. The test script sends a body with a bad IBAN and no key, and expects `400`. That proves the key check runs before the IBAN check.
 
-The bearer guard only checks that a header is present. It does not validate the token. The gateway already authenticated the client with its ID and secret. The bearer token belongs to the end user and is passed on to the core system, which is the one that can judge it. As [Step 6](#step-6-forward-the-bearer-token) shows, the gateway does read the token before it forwards it, so a header that is present can still be refused.
+The bearer guard only checks that a header is present. It does not validate the token. The gateway already authenticated the client with its ID and secret. The bearer token belongs to the end user and is passed on to the core system, which is the one that can judge it. As Step 6 shows, the gateway does read the token before it forwards it, so a header that is present can still be refused.
 
 ## Step 3: IBAN checks in Lua
 
-JSONata cannot do the IBAN checksum. It has no loop and no modulo over a 30-digit number. Lua can, as the [Lua post]({% post_url 2026-12-02-apic-studio-nano-gateway-luascript-policy-examples %}) showed for other checks. The core of the script:
+JSONata cannot do the IBAN checksum. It has no loop and no modulo over a 30-digit number. Lua can, as the Lua post showed for other checks. The core of the script:
 
 ```lua
 local function iban_ok(value)
@@ -167,7 +172,7 @@ spec:
     - $ref: bank-payments:bank-payments-receipt:1.0.0
 ```
 
-On a miss, the `execute` list runs and the final response body is stored for 120 seconds. On a hit, the stored response is returned and the list is skipped. The [traffic post]({% post_url 2026-12-02-apic-studio-nano-gateway-traffic-policy-examples %}) measured that a hit skips the list. That is what makes a replay safe: the second request never reaches the core system and never spends the velocity allowance.
+On a miss, the `execute` list runs and the final response body is stored for 120 seconds. On a hit, the stored response is returned and the list is skipped. The traffic post measured that a hit skips the list. That is what makes a replay safe: the second request never reaches the core system and never spends the velocity allowance.
 
 The amount is in the key on purpose. The same key with a different amount is a different request and gets its own payment. A stricter design would reject it with a `422`. That needs a store for the first request, which a cache does not give you. I note it as a limit below.
 
@@ -221,7 +226,7 @@ It only forwards a token it can read. The value has to be three dot-separated ba
 | `Bearer test.jwt.token` | `400 Bad Request` |
 | `Bearer` plus an opaque API key | `400 Bad Request` |
 
-The gateway decodes the token and does not verify it. The signature and `exp` are forwarded, not checked, so the core system still has to do that. `Bearer test.jwt.token` has three segments and still fails, because `test` is not base64url JSON. The [SetAuthorization post]({% post_url 2026-12-02-apic-studio-nano-gateway-setauthorization-policy-examples %}) saw the same `400` for an opaque token.
+The gateway decodes the token and does not verify it. The signature and `exp` are forwarded, not checked, so the core system still has to do that. `Bearer test.jwt.token` has three segments and still fails, because `test` is not base64url JSON. The SetAuthorization post saw the same `400` for an opaque token.
 
 That placeholder was in my test script, and it caused all 28 failures in the first run. Every authenticated call was refused before the assembly ran. The script now sends an unsigned token that expires in the year 2286, and a comment says why. If you write a test that sends `Authorization`, assert the body of the success case too. A bare `400` here looks exactly like a validation failure.
 
@@ -231,7 +236,7 @@ That placeholder was in my test script, and it caused all 28 failures in the fir
 
 The guard uses `$substringBefore($pathParameter('paymentId'), '-') != 'PAY'`. A path parameter is always present when the operation matches, so `!=` is safe here.
 
-The test script sends `PAY-1001` and expects `200`, `ABC-1001` and expects `400`, and a `PAY-1'; DROP TABLE payments--` URL-encoded with `%20` and expects `500` or `400`. In the [traffic post]({% post_url 2026-12-02-apic-studio-nano-gateway-traffic-policy-examples %}) the filter blocked a payload with a plain `500` and missed payloads containing `%20`. Treat the filter as one layer. The `PAY-` guard is the better defence here, and the core system must still use parameterised queries.
+The test script sends `PAY-1001` and expects `200`, `ABC-1001` and expects `400`, and a `PAY-1'; DROP TABLE payments--` URL-encoded with `%20` and expects `500` or `400`. In the traffic post the filter blocked a payload with a plain `500` and missed payloads containing `%20`. Treat the filter as one layer. The `PAY-` guard is the better defence here, and the core system must still use parameterised queries.
 
 ## Running the tests
 

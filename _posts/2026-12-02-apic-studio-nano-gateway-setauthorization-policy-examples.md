@@ -13,7 +13,12 @@ SetAuthorization decides what the backend sees in the `Authorization` header. Th
 
 <!--more-->
 
-The companion posts cover the [invoke policy]({% post_url 2026-12-02-apic-studio-nano-gateway-invoke-policy-examples %}) and the [switch policy]({% post_url 2026-12-02-apic-studio-nano-gateway-switch-policy-examples %}).
+The companion posts cover the invoke policy and the switch policy.
+
+**Contents**
+
+* TOC
+{:toc}
 
 ## The test project
 

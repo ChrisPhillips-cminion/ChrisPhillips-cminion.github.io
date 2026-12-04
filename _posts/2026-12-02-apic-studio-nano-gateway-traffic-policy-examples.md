@@ -13,7 +13,12 @@ CORS, CountLimit, Cache and SQLInjectionFilter each decide something before the 
 
 <!--more-->
 
-For a limit that resets on a clock, see the [RateLimit post]({% post_url 2026-12-02-apic-studio-nano-gateway-ratelimit-policy-examples %}). It also covers why a rate limit is a plan setting rather than an assembly policy.
+For a limit that resets on a clock, see the RateLimit post. It also covers why a rate limit is a plan setting rather than an assembly policy.
+
+**Contents**
+
+* TOC
+{:toc}
 
 ## The test project
 

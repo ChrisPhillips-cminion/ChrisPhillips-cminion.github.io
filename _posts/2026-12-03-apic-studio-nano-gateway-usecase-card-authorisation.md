@@ -13,6 +13,11 @@ A card authorisation API has to decline anything that looks like fraud and appro
 
 <!--more-->
 
+**Contents**
+
+* TOC
+{:toc}
+
 ## Read this first
 
 I ran the live test script against the revision of this API that was published to the `sandbox` catalog of a lab cluster running API Connect 12.1. It passed 38 of 65 assertions and failed 27. Those 27 are not a verdict on this post's YAML, and I want to be exact about why.
@@ -36,7 +41,7 @@ Two things to take from that:
 - Nothing in `apic lint`, `apic build` or the publish compares what is serving with what is in your folder. The live matrix is the only check that the code you are reading is the code that answers. When a live assertion fails in a way the source cannot explain, suspect the revision before the policy.
 - Don't leave a debug scaffold in a project. If you need to see an intermediate value, write it into a response field with `$header('request', ...)`, which is the path this series has proved, and delete it before you publish. The `$variable()` reads in that revision showed nothing.
 
-The source in the folder is correct (guards, `Remove` and `Redact` wired, no `dbg`), and it also has a second fix, in [the retry section](#retry-then-stand-in). I had no management session to republish, so the fixed revision has not been run. Everything below describes the fixed source. On a clean run I expect all 65 assertions to pass. I have not seen that.
+The source in the folder is correct (guards, `Remove` and `Redact` wired, no `dbg`), and it also has a second fix, in the retry section. I had no management session to republish, so the fixed revision has not been run. Everything below describes the fixed source. On a clean run I expect all 65 assertions to pass. I have not seen that.
 
 Offline, which does cover the fixed source:
 
@@ -139,7 +144,7 @@ spec:
       status: 403
 ```
 
-The PAN guard is `$not($header('request', 'X-Pan-Valid') = 'true')`. I use `$not(... = ...)` rather than `!=`, because comparing a missing value with `!=` gives `false` in JSONata and the guard would let the request through. See [the payments post]({% post_url 2026-12-03-apic-studio-nano-gateway-usecase-payments %}) for the longer story.
+The PAN guard is `$not($header('request', 'X-Pan-Valid') = 'true')`. I use `$not(... = ...)` rather than `!=`, because comparing a missing value with `!=` gives `false` in JSONata and the guard would let the request through. See the payments post for the longer story.
 
 The test sends a number that fails Luhn, a number made of letters, an expired card, and month 13, and expects `422` each time. It sends spaces in a valid number and expects `200`.
 
@@ -161,7 +166,7 @@ spec:
         dynamicValue: $header('request', 'X-Pan-Bin') & $header('request', 'X-Pan-Last4')
 ```
 
-The key is the BIN plus the last four digits, which is enough to tell cards apart without storing the number. `weightExpr` makes the cost of a call a number computed per request, as the [rate limit post]({% post_url 2026-12-02-apic-studio-nano-gateway-ratelimit-policy-examples %}) showed with `X-Weight`.
+The key is the BIN plus the last four digits, which is enough to tell cards apart without storing the number. `weightExpr` makes the cost of a call a number computed per request, as the rate limit post showed with `X-Weight`.
 
 The `RateLimit` sits after the risk guard. A declined high-risk request never reaches it and costs nothing. The test script checks the order of events:
 
@@ -195,7 +200,7 @@ spec:
           - $.card.pan
 ```
 
-`Remove` deletes the member and `Redact` overwrites the value with `*****`, as the [shape post]({% post_url 2026-12-02-apic-studio-nano-gateway-shape-policy-examples %}) showed. After the Lua script and the guards have used the card number, nothing downstream needs it. The engine in this sample is the echo service, which returns what it received. The response includes `panSeen` and `cvvSeen`, and the test asserts `*****` and `false`. It also asserts the response body does not contain the card number anywhere.
+`Remove` deletes the member and `Redact` overwrites the value with `*****`, as the shape post showed. After the Lua script and the guards have used the card number, nothing downstream needs it. The engine in this sample is the echo service, which returns what it received. The response includes `panSeen` and `cvvSeen`, and the test asserts `*****` and `false`. It also asserts the response body does not contain the card number anywhere.
 
 A real engine needs the real PAN to authorise. This sample shows where the redaction goes for a downstream that must not have it, such as a logging or analytics call. Move it if your engine does need the number.
 
@@ -243,7 +248,7 @@ spec:
 
 An amount of 30 or less is approved in stand-in mode, with `"mode": "STAND_IN"`. Anything larger returns `503 authorisation service unavailable`. Many card schemes approve a small purchase offline as a business decision. They do not treat a large one the same way.
 
-All three engine invokes have `statusException: pattern '500'`, as in the [resilience post]({% post_url 2026-12-02-apic-studio-nano-gateway-resilience-policy-examples %}), so a `500` from the engine counts as an error.
+All three engine invokes have `statusException: pattern '500'`, as in the resilience post, so a `500` from the engine counts as an error.
 
 `CustomError` is in both lists for a reason my first version missed. An `Invoke` with `statusException` raises `CustomError`, not `InternalError`. A `Retry` that lists only `InternalError`, `ConnectionError` and `TimeoutError` retries nothing, and a `Try` that lists only those catches nothing. The caller would get a `500` and never reach the stand-in. I measured that on the claims API in this series, where the outage path returned `500 Internal Server Error` and the documented `202` never came. The market data API listed `CustomError` all along, and its failover assertions pass. This API had the same mistake as the claims one, and I have only fixed it in the source.
 

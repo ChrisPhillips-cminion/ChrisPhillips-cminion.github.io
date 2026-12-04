@@ -13,7 +13,12 @@ draft: true
 
 <!--more-->
 
-The companion post on [control flow]({% post_url 2026-12-02-apic-studio-nano-gateway-control-flow-policy-examples %}) covers `Or` and `Try`, which handle a failure inside one request. These three policies deal with failures across requests.
+The companion post on control flow covers `Or` and `Try`, which handle a failure inside one request. These three policies deal with failures across requests.
+
+**Contents**
+
+* TOC
+{:toc}
 
 ## The test project
 

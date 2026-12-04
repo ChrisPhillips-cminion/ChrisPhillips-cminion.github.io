@@ -13,7 +13,12 @@ The Nano Gateway invoke policy reference is a set of tables. This post runs key 
 
 <!--more-->
 
-The companion post covers the [switch policy]({% post_url 2026-12-02-apic-studio-nano-gateway-switch-policy-examples %}). Several examples below use a switch to pick which invoke runs.
+The companion post covers the switch policy. Several examples below use a switch to pick which invoke runs.
+
+**Contents**
+
+* TOC
+{:toc}
 
 ## The test project
 
