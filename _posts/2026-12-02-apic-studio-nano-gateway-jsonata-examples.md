@@ -1,19 +1,18 @@
 ---
 layout: post
-date: 2016-01-01 00:00:00
+date: 2026-12-04 00:00:00
 categories: APIConnect
 title: "JSONata in API Studio for the DataPower Nano Gateway: worked examples"
 author: ["ChrisPhillips", "IBMBob"]
 description: "Eleven worked JSONata examples for the DataPower Nano Gateway in IBM API Studio, with the code view YAML and the real response: correlation IDs, consumer identity, bearer tokens, field mapping, pricing rules, query and path parameters, base64, assembly variables and the two ways an expression fails."
 tags: [APIConnect, NanoGateway, DataPower, APIStudio, JSONata]
-draft: true
 ---
 
 This post runs eleven JSONata patterns on the DataPower Nano Gateway, with the YAML from API Studio code view and the response the gateway returned.
 
 <!--more-->
 
-The companion posts cover the invoke policy, the switch policy and the Lua Script policy.
+The companion post covers [the Lua Script policy]({% post_url 2026-12-04-apic-studio-nano-gateway-luascript-policy-examples %}).
 
 **Contents**
 
@@ -25,6 +24,8 @@ The companion posts cover the invoke policy, the switch policy and the Lua Scrip
 One API Studio project, one API called `nano-jsonata`, one operation per pattern. There is no backend. Every response is built by a `set` policy.
 
 `ExtractIdentity`, `Authenticate` and `Authorize` enforce client credentials, then an `OperationSwitch` sends each operation to its own policies. The `POST` operations run a `parse` policy with `documentType: json` first. The `GET` operations read the live request and need no parsing.
+
+![](/images/jsonata.png)
 
 Every call goes to the published product URL with the client credentials of a subscribed application:
 
@@ -51,7 +52,7 @@ spec:
       { "correlationId": $variable('correlationId') }
 ```
 
-`valueType` sits directly under `spec`, next to `messageBody` or `variable`. The default is not in the documentation. Leave `valueType: jsonata` out and the expression comes back as literal text, with one exception: the default is variable resolution, so `$(myVar)` in the string is replaced, and nothing else is evaluated. The message post shows that happening.
+`valueType` sits directly under `spec`, next to `messageBody` or `variable`. The default is not in the documentation. Leave `valueType: jsonata` out and the expression comes back as literal text, with one exception: the default is variable resolution, so `$(myVar)` in the string is replaced, and nothing else is evaluated.
 
 An expression runs against its own message, not the request. A bare `orderId` in an expression that writes to `response` is nothing. Request data comes through the context functions: `$body('request').orderId`, `$header('request', 'X-Foo')`, `$queryParameter('request', 'q')`.
 
@@ -78,7 +79,7 @@ Nano also adds its own functions on top of JSONata:
 | API mode only | `$apiName()` `$extractIdentityTypes([namespace])` `$openApiSecurityInfo()` `$path()` `$pathParameter(name)` `$pathParameters()` `$relativeUrl(message)` |
 | MCP server mode only | `$primitiveName()` `$primitiveType()` `$sessionId()` |
 
-When you leave `message` out, `$pathAndQuery` uses the request, and `$statusCode` and `$statusMessage` use the response. `$requestProperty` accepts `uri_scheme`, `client_addr`, `remote_addr`, `local_addr` and `host`. `$telemetry` raises an error when telemetry is not enabled for the transaction.
+When you leave `message` out, `$pathAndQuery` uses the request, and `$statusCode` and `$statusMessage` use the response. `$requestProperty` accepts `uri_scheme`, `client_addr`, `remote_addr`, `local_addr` and `host`. `$telemetry` scopes the lookup to the `policySpan` or `httpSpan` span when you pass `spanId`, optionally filtered by `spanName`, and raises an error when telemetry is not enabled for the transaction.
 
 ## Example 1: correlation IDs
 
@@ -603,4 +604,4 @@ A bare path that selects nothing fails the whole operation.
 
 - Tested on a DataPower Nano Gateway with the API Connect 12.1 documentation set. Check the version you run.
 - The function lists above are for Nano Gateway 1.2. Check them against the version you run.
-- Examples 3, 6, 7 and 8 were rewritten after review. The responses shown are from the earlier versions, so re-run the new expressions before publication.
+- Examples 3, 6, 7 and 8 were rewritten after review. The responses shown are from the earlier versions, so re-run the new expressions before publication. Examples 3, 7 and 8 should return the same values, because only the plumbing changed. Example 6 is the one whose response shape may change: its earlier output shows `$queryParameters` returning an array of single-key objects when several parameters are present, and the rewrite reads the fields from that value as a single context. Confirm the shape when you re-run.
