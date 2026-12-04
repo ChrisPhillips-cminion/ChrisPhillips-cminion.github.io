@@ -13,11 +13,16 @@ When someone reports a claim and your assessor service is down, the worst answer
 
 <!--more-->
 
+**Contents**
+
+* TOC
+{:toc}
+
 ## Read this first
 
 I ran the live test script against a published revision of this API on the `sandbox` catalog of a lab cluster running API Connect 12.1. It passed 62 of 67 assertions and failed 5. The failure is the outage path, which is the point of the API: the assessor is down and the caller should get a `202`.
 
-The cause is in the source, and the source is now fixed. The published revision caught `InternalError` from the assessor call, and that is not the error a failing `Invoke` raises. [The section on the 202](#a-202-when-the-assessor-is-down) has the detail. I had no management session to publish the fix, so the fixed version has not been run. Until it is, treat the outage path as unproven.
+The cause is in the source, and the source is now fixed. The published revision caught `InternalError` from the assessor call, and that is not the error a failing `Invoke` raises. The section on the 202 has the detail. I had no management session to publish the fix, so the fixed version has not been run. Until it is, treat the outage path as unproven.
 
 Offline, before the live run:
 
@@ -66,7 +71,7 @@ else
 end
 ```
 
-Both dates are taken at noon so a clock change cannot move a day. A date that does not exist, such as 31 February, is caught the same way as in the [open banking post]({% post_url 2026-12-03-apic-studio-nano-gateway-usecase-openbanking %}): format it back and compare. The result is `invalid`, `future`, `late` or `ok`, in an `X-Incident-Status` header. Three `If` and `Throw` pairs turn the first three into `422`.
+Both dates are taken at noon so a clock change cannot move a day. A date that does not exist, such as 31 February, is caught the same way as in the open banking post: format it back and compare. The result is `invalid`, `future`, `late` or `ok`, in an `X-Incident-Status` header. Three `If` and `Throw` pairs turn the first three into `422`.
 
 The triage is in the same script:
 
@@ -103,7 +108,7 @@ spec:
     value: "'CLM-' & $gtid()"
 ```
 
-`$gtid()` is the gateway's transaction ID, as the [JSONata post]({% post_url 2026-12-02-apic-studio-nano-gateway-jsonata-examples %}) showed. Putting it on the request as a header means every later policy and the `202` fallback use the same reference. A claim reference should come from the claims system in real life. This one is for demonstration.
+`$gtid()` is the gateway's transaction ID, as the JSONata post showed. Putting it on the request as a header means every later policy and the `202` fallback use the same reference. A claim reference should come from the claims system in real life. This one is for demonstration.
 
 ## Duplicate detection with CountLimit
 
@@ -130,7 +135,7 @@ spec:
         operation: increment
 ```
 
-A count limit has no time window. The [traffic post]({% post_url 2026-12-02-apic-studio-nano-gateway-traffic-policy-examples %}) covers `CountLimit` and showed that with `autoDecrement: false` it counts calls and never resets. Once it is full it stays full. Here that is a feature. A second report of the same incident gets `429` forever.
+A count limit has no time window. The traffic post covers `CountLimit` and showed that with `autoDecrement: false` it counts calls and never resets. Once it is full it stays full. Here that is a feature. A second report of the same incident gets `429` forever.
 
 The test covers five cases:
 
@@ -158,7 +163,7 @@ spec:
           - $.claimant.dateOfBirth
 ```
 
-The echo service returns what it received, so the receipt can report `receivedNationalId` and `receivedDateOfBirth`. The test expects `false` for both. `Remove` deletes the members, as the [shape post]({% post_url 2026-12-02-apic-studio-nano-gateway-shape-policy-examples %}) showed.
+The echo service returns what it received, so the receipt can report `receivedNationalId` and `receivedDateOfBirth`. The test expects `false` for both. `Remove` deletes the members, as the shape post showed.
 
 ## Route by claim type
 
@@ -190,7 +195,7 @@ The `Switch` has no `otherwise`. The OpenAPI document restricts `incident.type` 
 
 ## A 202 when the assessor is down
 
-`Try` wraps `Retry`, as in the [card authorisation post]({% post_url 2026-12-03-apic-studio-nano-gateway-usecase-card-authorisation %}). One retry after 200 ms. If that fails, the catch runs a Lua script that builds the response itself.
+`Try` wraps `Retry`, as in the card authorisation post. One retry after 200 ms. If that fails, the catch runs a Lua script that builds the response itself.
 
 Both lists must name `CustomError`:
 
@@ -237,13 +242,13 @@ resp.body:write({
 
 The claimant gets a reference, a triage band and a message. They do not see an error. The claim has passed every check and counted against the duplicate limit, so a retry gets a `429` rather than a second claim. Something downstream has to pick the queued claim up, and this API does not do that.
 
-The [Lua post]({% post_url 2026-12-02-apic-studio-nano-gateway-luascript-policy-examples %}) verified that Lua can set `resp.status` to a `4xx` and return. A `2xx` built with `context:create_message('response')` and a body written from a table is still unverified. The only run that reached this script was the one that never got there, because the catch did not fire. It is the first thing to check after a republish.
+The Lua post verified that Lua can set `resp.status` to a `4xx` and return. A `2xx` built with `context:create_message('response')` and a body written from a table is still unverified. The only run that reached this script was the one that never got there, because the catch did not fire. It is the first thing to check after a republish.
 
 The test hook is a header, `X-Test-Assessor: down`, that routes the call to `/fail`. It is a test aid and must not stay. The test checks the `202`, `QUEUED`, a triage of `fast-track` and that filing the claim again returns `429`.
 
 ## Lookup
 
-`GET /claims/{claimId}` has an `SQLInjectionFilter` on the URI, a guard that the ID starts with `CLM-`, and a call to the claims system. It follows the pattern in the [payments post]({% post_url 2026-12-03-apic-studio-nano-gateway-usecase-payments %}). An ID without the prefix returns `400`.
+`GET /claims/{claimId}` has an `SQLInjectionFilter` on the URI, a guard that the ID starts with `CLM-`, and a call to the claims system. It follows the pattern in the payments post. An ID without the prefix returns `400`.
 
 ## Running the tests
 

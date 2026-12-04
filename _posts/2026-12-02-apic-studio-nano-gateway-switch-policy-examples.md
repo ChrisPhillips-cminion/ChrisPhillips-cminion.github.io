@@ -13,7 +13,12 @@ A switch policy runs the first case whose condition is true. Here are seven work
 
 <!--more-->
 
-The companion post covers the [invoke policy]({% post_url 2026-12-02-apic-studio-nano-gateway-invoke-policy-examples %}).
+The companion post covers the invoke policy.
+
+**Contents**
+
+* TOC
+{:toc}
 
 ## How switch works
 

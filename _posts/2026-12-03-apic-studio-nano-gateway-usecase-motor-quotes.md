@@ -13,6 +13,11 @@ An insurer's quote service has two kinds of rule. Appetite rules decide whether 
 
 <!--more-->
 
+**Contents**
+
+* TOC
+{:toc}
+
 ## Read this first
 
 I published this API to the `sandbox` catalog of a lab cluster running API Connect 12.1 and ran the live test script against it. The result is 83 assertions passed, 0 failed, 1 skipped. The skip is the 61-second cache expiry wait, which needs `NANOGW_SLOW_TESTS=1`.
@@ -100,7 +105,7 @@ spec:
       status: 422
 ```
 
-A date of birth that does not exist, such as 31 February, is caught by a round trip through `os.time` and `os.date`, the same trick as in the [open banking post]({% post_url 2026-12-03-apic-studio-nano-gateway-usecase-openbanking %}).
+A date of birth that does not exist, such as 31 February, is caught by a round trip through `os.time` and `os.date`, the same trick as in the open banking post.
 
 The licence rule is an example of a rule the schema cannot express. A licence held for more years than the driver has been 17 is nonsense. The test checks the boundary: age 30 with a licence of 14 years is refused, and 13 years is accepted.
 
@@ -265,7 +270,7 @@ spec:
 ```
 {% endraw %}
 
-Three braces switch off HTML escaping. A plain text document should show `O'Brien & Sons <Ltd>` as typed, not `O&#x27;Brien &amp; Sons &lt;Ltd&gt;`. The test sends that name and expects it back unchanged, and it does on the live gateway. See the [Handlebars post]({% post_url 2026-12-02-apic-studio-nano-gateway-parse-set-handlebars-policy-examples %}) for how the policy works.
+Three braces switch off HTML escaping. A plain text document should show `O'Brien & Sons <Ltd>` as typed, not `O&#x27;Brien &amp; Sons &lt;Ltd&gt;`. The test sends that name and expects it back unchanged, and it does on the live gateway. See the Handlebars post for how the policy works.
 
 A `Set` then writes `Content-Type: text/plain; charset=utf-8` on the response. The test checks the header.
 

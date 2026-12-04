@@ -13,6 +13,11 @@ A price feed is expensive, slow to recover and easy to overload. In front of one
 
 <!--more-->
 
+**Contents**
+
+* TOC
+{:toc}
+
 ## Read this first
 
 I published this API to the `sandbox` catalog of a lab cluster running API Connect 12.1 and ran the live test script against it. The result is 60 assertions passed, 0 failed, 2 skipped. The skips are the two waits: the 5-second cache expiry and the breaker recovery. Both need `NANOGW_SLOW_TESTS=1`, and I did not run them.
@@ -31,7 +36,7 @@ Offline, before the live run:
 | `GET /prices/{symbol}?depth=top\|full` | A price snapshot. `full` depth is heavier. |
 | `POST /fx/convert` | Converts an amount between GBP, EUR, USD and JPY. |
 
-CORS allows one origin, `https://dashboard.example.test`, and denies the rest with a catch-all `deny` rule. The [open banking post]({% post_url 2026-12-03-apic-studio-nano-gateway-usecase-openbanking %}) has the same shape and explains the limits of CORS.
+CORS allows one origin, `https://dashboard.example.test`, and denies the rest with a catch-all `deny` rule. The open banking post has the same shape and explains the limits of CORS.
 
 ## Validate, then guard
 
@@ -95,7 +100,7 @@ spec:
         dynamicValue: $telemetry('client_id') & '|' & $pathParameter('symbol')
 ```
 
-Five units a minute per client and symbol. A full-depth call uses all five. This is the same `weightExpr` mechanism as in the [rate limit post]({% post_url 2026-12-02-apic-studio-nano-gateway-ratelimit-policy-examples %}), where `X-Weight` was a header the test set. Here the gateway sets it.
+Five units a minute per client and symbol. A full-depth call uses all five. This is the same `weightExpr` mechanism as in the rate limit post, where `X-Weight` was a header the test set. Here the gateway sets it.
 
 ## A five second cache around the limit
 
@@ -119,7 +124,7 @@ spec:
     - $ref: fin-marketdata:fin-marketdata-price-response:1.0.0
 ```
 
-The weight is in the key, so a `top` answer and a `full` answer are cached separately. A hit skips the list, so it spends nothing from the allowance. The [traffic post]({% post_url 2026-12-02-apic-studio-nano-gateway-traffic-policy-examples %}) measured that a hit skips the `execute` list, and the live run here shows it again with a `weightExpr` definition.
+The weight is in the key, so a `top` answer and a `full` answer are cached separately. A hit skips the list, so it spends nothing from the allowance. The traffic post measured that a hit skips the `execute` list, and the live run here shows it again with a `weightExpr` definition.
 
 The test depends on that. One full-depth call takes the whole allowance. Five repeats of the same call all return `200`, because they are cache hits. A `depth=top` call for the same symbol is a different cache key, so it misses, tries to spend one unit and gets `429` with the plain `Too Many Requests` text. Another symbol has its own allowance and returns `200`.
 
@@ -169,7 +174,7 @@ spec:
 
 Three failures in 30 seconds open the breaker. While it is open, the breaker runs `fallbackExecute`, which throws a custom `503 primary feed circuit is open`. The `Or` treats that as a failure of the first option and moves on to the secondary. The primary is not called at all.
 
-The [resilience post]({% post_url 2026-12-02-apic-studio-nano-gateway-resilience-policy-examples %}) measured the breaker opening after three failures and the fallback body being returned. It did not put the breaker inside an `Or`. The live run does: a breaker inside an `Or` option moves to the next option, and a `Try` with `CustomError` in its catch list catches the `Throw`.
+The resilience post measured the breaker opening after three failures and the fallback body being returned. It did not put the breaker inside an `Or`. The live run does: a breaker inside an `Or` option moves to the next option, and a `Try` with `CustomError` in its catch list catches the `Throw`.
 
 `CustomError` has to be in that list. The feed invokes have `statusException` for `500`, and a backend `500` raised that way is a `CustomError`, not an `InternalError`. That is why this project's failover assertions pass. Another project in this series listed only `InternalError`, and its fallback never ran.
 

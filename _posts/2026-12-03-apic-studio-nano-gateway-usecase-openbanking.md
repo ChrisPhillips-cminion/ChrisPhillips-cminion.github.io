@@ -13,11 +13,16 @@ In open banking the account system knows nothing about consent. A third-party pr
 
 <!--more-->
 
+**Contents**
+
+* TOC
+{:toc}
+
 ## Read this first
 
 I published this API to the `sandbox` catalog of a lab cluster running API Connect 12.1 and ran the live test script against it. The result is 78 assertions passed, 0 failed, 1 skipped. The skip is the 11-second cache expiry wait, which needs `NANOGW_SLOW_TESTS=1`.
 
-The first live run passed 51 and failed 27. All 27 had one cause, in the test script and not the API. It is the bearer token rule in [the section on forwarding the token](#forward-the-bearer-token).
+The first live run passed 51 and failed 27. All 27 had one cause, in the test script and not the API. It is the bearer token rule in the section on forwarding the token.
 
 Offline, before the live run:
 
@@ -62,7 +67,7 @@ The test sends a preflight `OPTIONS` from the allowed origin and expects `Access
 
 ## Block: scanners and debug flags
 
-`Block` rejects a request on an exact match, and the answer is a bare `403`, as the [traffic post]({% post_url 2026-12-02-apic-studio-nano-gateway-traffic-policy-examples %}) showed. Two policies:
+`Block` rejects a request on an exact match, and the answer is a bare `403`, as the traffic post showed. Two policies:
 
 ```yaml
 kind: Block
@@ -87,7 +92,7 @@ The second has two entries of different kinds. `debug` with the value `true` is 
 
 I wanted a regular expression for the user agents, so one rule would cover `sqlmap/*`. The version of `apic lint` I used rejects `valueType: regex` on `Block`, so these are exact matches. A scanner that changes its version string walks through. This only stops lazy tools. The test script checks that `debug=false` is not blocked, so the value match is exact.
 
-After the `Block` policies comes an `SQLInjectionFilter` on the URI. As in the [traffic post]({% post_url 2026-12-02-apic-studio-nano-gateway-traffic-policy-examples %}), that filter blocked with a `500` and missed `%20`-encoded payloads, so the test accepts `400`, `403` or `500`.
+After the `Block` policies comes an `SQLInjectionFilter` on the URI. As in the traffic post, that filter blocked with a `500` and missed `%20`-encoded payloads, so the test accepts `400`, `403` or `500`.
 
 ## Consent and scope guards
 
@@ -114,7 +119,7 @@ Order matters. `$contains` on a missing header gives no result, and an `If` cann
 
 ## Forward the bearer token
 
-The bearer token is checked for presence and forwarded to the account system with `SetAuthorization`, as in [the payments post]({% post_url 2026-12-03-apic-studio-nano-gateway-usecase-payments %}).
+The bearer token is checked for presence and forwarded to the account system with `SetAuthorization`, as in the payments post.
 
 `jwt: useIncoming` forwards only a token it can decode: three dot-separated base64url segments, with a header and payload that are JSON. A placeholder such as `Bearer test.jwt.token` is refused with a bare `400` before any other policy runs. The gateway does not check the signature or the expiry. It forwards them. My first test script used the placeholder, and every call that carried a bearer token failed. The script now sends a decodable, unsigned token, and the payments post has the full table of shapes I tried.
 
@@ -232,7 +237,7 @@ spec:
     value: $string($max([$min([$number($queryParameter('request', 'limit')), 100]), 1]))
 ```
 
-The default policy sets the variable to `'25'`. The invoke builds its URL from the variable. The test checks 7 stays 7, 100 stays 100, 500 becomes 100, 1 stays 1, and no limit gives 25. This matches the clamp pattern from the [JSONata post]({% post_url 2026-12-02-apic-studio-nano-gateway-jsonata-examples %}).
+The default policy sets the variable to `'25'`. The invoke builds its URL from the variable. The test checks 7 stays 7, 100 stays 100, 500 becomes 100, 1 stays 1, and no limit gives 25. This matches the clamp pattern from the JSONata post.
 
 ## Consents: a Lua expiry check
 

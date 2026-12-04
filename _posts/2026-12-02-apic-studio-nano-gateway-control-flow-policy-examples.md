@@ -13,7 +13,12 @@ Six policies decide what happens when an assembly is not a straight line: `If`, 
 
 <!--more-->
 
-The companion posts cover the [switch policy]({% post_url 2026-12-02-apic-studio-nano-gateway-switch-policy-examples %}), for choosing between several cases, and [JSONata]({% post_url 2026-12-02-apic-studio-nano-gateway-jsonata-examples %}), where `$error` is the quick way to fail.
+The companion posts cover the switch policy, for choosing between several cases, and JSONata, where `$error` is the quick way to fail.
+
+**Contents**
+
+* TOC
+{:toc}
 
 ## The test project
 
@@ -149,7 +154,7 @@ HTTP/2 200
 {"amount":10,"accepted":true}
 ```
 
-`messageType: plain` sent the string as the body, not JSON. This is what `Throw` gives you that `$error` does not. `$error` always returned a plain `500` in the [JSONata post]({% post_url 2026-12-02-apic-studio-nano-gateway-jsonata-examples %}).
+`messageType: plain` sent the string as the body, not JSON. This is what `Throw` gives you that `$error` does not. `$error` always returned a plain `500` in the JSONata post.
 
 ## Example 3: Return
 
