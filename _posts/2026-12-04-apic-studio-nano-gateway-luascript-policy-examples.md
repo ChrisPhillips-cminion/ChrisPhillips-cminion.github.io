@@ -289,7 +289,7 @@ x-normalised: true
 
 `gsub` returns two values: the string and the number of substitutions. `trim` wraps the call in parentheses to keep the string.
 
-Nano Gateway 1.2 JSONata has `$trim`, `$split` and `$join`, so a clean-up this simple can also be done in a `set` policy. See the JSONata post.
+The JSONata in this Nano Gateway runtime has no `$trim`, `$split` or `$join`, so a clean-up this simple is a Lua job. See the JSONata post for the function set the runtime does have.
 
 ## Example 3: parse a log line
 
