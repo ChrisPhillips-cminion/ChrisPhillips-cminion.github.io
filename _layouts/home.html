@@ -12,10 +12,16 @@ comments: true
 
   {%- if site.posts.size > 0 -%}
 
+  {%- assign published_posts = site.posts | where_exp: "p", "p.draft != true" | where_exp: "p", "p.draft != 'hidden'" -%}
+  {%- assign per_page = paginator.per_page | default: 10 -%}
+  {%- assign current_page = paginator.page | default: 1 -%}
+  {%- assign offset = current_page | minus: 1 | times: per_page -%}
+  {%- assign page_posts = published_posts | slice: offset, per_page -%}
+  {%- assign total_pages = published_posts.size | plus: per_page | minus: 1 | divided_by: per_page -%}
 
   <!-- <ul class="post-list"> -->
   <table border=0 cell-spacing=10 class="post-list">
-    {% for post in paginator.posts %}
+    {% for post in page_posts %}
     {%- if  post.draft != true and  post.draft != 'hidden' -%}
     <!-- <li> -->
     {%- assign date_format = site.minima.date_format | default: "%b %-d, %Y" -%}
@@ -109,26 +115,32 @@ comments: true
     <!-- </ul> -->
   </table>
 
-  {% if paginator.total_pages > 1 %}
+  {% if total_pages > 1 %}
   <div align=center class="pagination">
-    {% if paginator.previous_page %}
-    <a href="{{ paginator.previous_page_path | relative_url }}">&laquo; Prev</a>
+    {% if current_page > 1 %}
+    {% assign prev_page = current_page | minus: 1 %}
+    {% if prev_page == 1 %}
+    <a href="/">&laquo; Prev</a>
+    {% else %}
+    <a href="{{ site.paginate_path | relative_url | replace: ':num', prev_page }}">&laquo; Prev</a>
+    {% endif %}
     {% else %}
     <span>&laquo; Prev</span>
     {% endif %}
 
-    {% for page in (1..paginator.total_pages) %}
-    {% if page == paginator.page %}
-    <em>{{ page }}</em>
-    {% elsif page == 1 %}
-    <a href="/">{{ page }}</a>
+    {% for pg in (1..total_pages) %}
+    {% if pg == current_page %}
+    <em>{{ pg }}</em>
+    {% elsif pg == 1 %}
+    <a href="/">{{ pg }}</a>
     {% else %}
-    <a href="{{ site.paginate_path | relative_url | replace: ':num', page }}">{{ page }}</a>
+    <a href="{{ site.paginate_path | relative_url | replace: ':num', pg }}">{{ pg }}</a>
     {% endif %}
     {% endfor %}
 
-    {% if paginator.next_page %}
-    <a href="{{ paginator.next_page_path | relative_url }}">Next &raquo;</a>
+    {% if current_page < total_pages %}
+    {% assign next_page = current_page | plus: 1 %}
+    <a href="{{ site.paginate_path | relative_url | replace: ':num', next_page }}">Next &raquo;</a>
     {% else %}
     <span>Next &raquo;</span>
     {% endif %}
