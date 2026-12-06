@@ -1,12 +1,14 @@
 ---
 layout: post
-date: 2016-01-01 00:00:00
+date: 2026-12-07 00:00:00
 categories: APIConnect
 title: "What the API Connect invoke timeout actually does in DataPower"
 author: ["ChrisPhillips", "IBMBob"]
 description: "You set a 120-second timeout on your API Connect invoke policy, but analytics shows successful calls taking four minutes. What the invoke timeout actually measures, why trickling payloads bypass it, and how slow backends cause gateway memory pressure."
 tags: [APIConnect, DataPower, Timeout, Invoke, Performance, Gateway]
 draft: true
+sitemap: false
+scheduled: 2026-12-07
 ---
 
 A transaction in API Connect analytics takes 240 seconds to finish. The assembly invoke policy has a timeout of 120 seconds.
@@ -118,4 +120,4 @@ For hard caps on backend persistent connection lifetimes, connection limits or s
 
 The invoke timeout is an idle timer for the start of a response. If a backend starts replying and then trickles data, it does not protect the gateway. Set invoke timeouts to your backend SLA so slow calls fail fast, and do not treat the invoke policy as a transaction stopwatch.
 
-*Next: [Stopping slow backends from causing DataPower memory pressure (Part 2)]({% post_url 2026-12-01-datapower-apic-preventing-pileups-part2 %}). The timeout hierarchy, gateway extension tuning, and why raising timeouts makes the problem worse.*
+*Next: [Stopping slow backends from causing DataPower memory pressure (Part 2)]({% post_url 2026-12-08-datapower-apic-preventing-pileups-part2 %}). The timeout hierarchy, gateway extension tuning, and why raising timeouts makes the problem worse.*
