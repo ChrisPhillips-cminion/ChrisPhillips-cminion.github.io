@@ -1,12 +1,14 @@
 ---
 layout: post
-date: 2016-01-01 00:00:00
+date: 2026-12-16 00:00:00
 categories: APIConnect
 title: "The switch policy in API Studio for the DataPower Nano Gateway: worked examples"
 author: ["ChrisPhillips", "IBMBob"]
 description: "How the DataPower Nano Gateway switch policy picks a branch in IBM API Studio. Seven worked examples with the code view YAML and the real response: query parameters, first match, numbers, strings, headers, path parameters and nested switches."
 tags: [APIConnect, NanoGateway, DataPower, APIStudio, Switch, JSONata]
 draft: true
+sitemap: false
+scheduled: 2026-12-16
 ---
 
 A switch policy runs the first case whose condition is true. Here are seven worked examples, each with the YAML from API Studio code view and the response the gateway returned.

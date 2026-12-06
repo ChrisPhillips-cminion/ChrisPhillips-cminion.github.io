@@ -1,12 +1,13 @@
 ---
 layout: post
-date: 2016-01-01 00:00:00
+date: 2026-03-12 00:00:00
 categories: Infrastructure
 title: "Cluster Capacity Planning: Interactive Node Calculator"
 author: ["ChrisPhillips-cminion", "ivan"]
 draft: true
 description: "Interactive calculator to determine optimal cluster size based on CPU capacity planning, fault tolerance, and high availability requirements. Learn the mathematics behind cluster node sizing."
 keywords: "cluster capacity planning, kubernetes sizing, node calculator, high availability, fault tolerance, CPU capacity, cluster sizing, infrastructure planning, distributed systems"
+sitemap: false
 ---
 
 When designing a highly available cluster, one of the most critical questions is: **How many nodes do I need?** This isn't just about handling your current workload—it's about ensuring your cluster can maintain performance even when nodes fail.

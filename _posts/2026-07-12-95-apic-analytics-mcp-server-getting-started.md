@@ -1,12 +1,13 @@
 ---
 layout: post
-date: 2016-01-01 00:00:00
+date: 2026-07-12 00:00:00
 categories: APIConnect
 title: "Getting Started with the IBM API Connect MCP Server (Preview)"
 description: "How to install, configure, and use the IBM API Connect Analytics MCP Server to query analytics data programmatically from AI tools and agents."
 tags: [APIConnect, MCP, Analytics, Automation, AI]
 draft: true
 author: ["ChrisPhillips", "IBMBob"]
+sitemap: false
 ---
 
 The API Connect MCP Server preview lets you query API Connect analytics data from MCP-capable AI clients. If you want to ask natural-language questions about API usage from an AI client, this package is one way to do it.

@@ -1,12 +1,14 @@
 ---
 layout: post
-date: 2016-01-01 00:00:00
+date: 2026-12-19 00:00:00
 categories: APIConnect
 title: "The RateLimit policy in API Studio for the DataPower Nano Gateway: worked examples"
 author: ["ChrisPhillips", "IBMBob"]
 description: "Worked examples of the DataPower Nano Gateway RateLimit policy in IBM API Studio, with the code view YAML and the real response: a windowed limit, per-tenant keys, weighted calls, refunds, continue and return500."
 tags: [APIConnect, NanoGateway, DataPower, APIStudio, RateLimit]
 draft: true
+sitemap: false
+scheduled: 2026-12-19
 ---
 
 RateLimit counts calls inside a window. This post runs seven variations against a real gateway, with the YAML from API Studio code view and the status the caller got.

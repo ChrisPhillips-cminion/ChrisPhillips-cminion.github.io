@@ -1,9 +1,10 @@
 ---
 layout: post
-date: 2016-01-01 00:00:00
+date: 2020-10-26 00:00:00
 categories: APIConnect
 title: "Applying API Governance Part 4 –  API 'Governance as Code' for a Decentralized world"
 draft: true
+sitemap: false
 ---
 
 Things ‘Everybody Knows’ about governance:

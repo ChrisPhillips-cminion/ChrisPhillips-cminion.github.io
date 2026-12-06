@@ -1,12 +1,13 @@
 ---
 layout: post
-date: 2016-01-01 00:00:00
+date: 2026-12-03 00:00:00
 categories: APIConnect
 title: "A claims first notice of loss API on the DataPower Nano Gateway: triage, duplicate detection and a 202 when the assessor is down"
 author: ["ChrisPhillips", "IBMBob"]
 description: "An insurance first notice of loss API built from DataPower Nano Gateway policies in IBM API Studio: an incident date window and triage in Lua, a CountLimit that stops duplicate claims, PII removed before the assessor call, queue routing by claim type and a Lua 202 response when the assessor cannot be reached. Run against a live gateway. The outage path failed on a published revision and the fix is not yet re-run."
 tags: [APIConnect, NanoGateway, DataPower, APIStudio, Insurance, Claims, Lua, CountLimit, Retry, Remove]
 draft: true
+sitemap: false
 ---
 
 When someone reports a claim and your assessor service is down, the worst answer is a `503`. They will try again, and you will have two claims. `ins-claims` is a first notice of loss API on the Nano Gateway. It takes the claim, checks it, and answers `202 QUEUED` when the downstream service cannot be reached.

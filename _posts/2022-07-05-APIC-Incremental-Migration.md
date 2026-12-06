@@ -1,10 +1,11 @@
 ---
 layout: post
 categories: APIConnect
-date: 2016-01-01 00:00:00
+date: 2022-07-05 00:00:00
 author: ["kaizhang"]
 title: API Connect v5 to v10 Incremental Migration
 draft: true
+sitemap: false
 ---
 
 The initial migration from v5 to v10 might take time from days to weeks, or even longer. During the period, the v5 instance might have evolved. Hence, customers often require to bring the changes to the migrated v10 instances. Here we discuss a few scenarios and approaches to handle them accordingly.

@@ -1,12 +1,13 @@
 ---
 layout: post
-date: 2016-01-01 00:00:00
+date: 2026-07-12 00:00:00
 categories: APIConnect
 title: "IBM API Connect MCP Server Part 2: API Manager and AI Tools"
 description: "A guide to the Management and Management AI MCP servers in the IBM API Connect MCP Server preview — what they do, how to install them, and how to connect them to your AI client."
 tags: [APIConnect, MCP, Management, Automation, AI, GatewayScript, Spectral]
 draft: true
 author: ["ChrisPhillips", "IBMBob"]
+sitemap: false
 ---
 
 [Part 1]({% post_url 2026-07-12-95-apic-analytics-mcp-server-getting-started %}) covered the Analytics MCP server — querying API usage data from an AI client. This article covers the two remaining servers in the same GitHub repository: the **Management MCP server**, which lets you interact with and manage your API Connect provider organisation through natural language, and the **Management AI MCP server**, which brings generative AI capabilities to gateway policy authoring, spectral governance rules, and OpenAPI enhancement.

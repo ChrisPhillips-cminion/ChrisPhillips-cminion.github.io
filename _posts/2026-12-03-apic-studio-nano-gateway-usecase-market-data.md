@@ -1,12 +1,13 @@
 ---
 layout: post
-date: 2016-01-01 00:00:00
+date: 2026-12-03 00:00:00
 categories: APIConnect
 title: "A market data API on the DataPower Nano Gateway: weighted limits, a short cache, a circuit breaker and a failover feed"
 author: ["ChrisPhillips", "IBMBob"]
 description: "A market data and FX conversion API built from DataPower Nano Gateway policies in IBM API Studio: strict CORS, query validation, a request weight that sets the cost of a rate limit, a five second cache, a circuit breaker on the primary feed with a secondary feed behind it, and currency conversion in Lua. Run against a live gateway, with 60 assertions passing."
 tags: [APIConnect, NanoGateway, DataPower, APIStudio, FinancialServices, MarketData, RateLimit, CircuitBreaker, Cache, CORS]
 draft: true
+sitemap: false
 ---
 
 A price feed is expensive, slow to recover and easy to overload. In front of one, the gateway should charge heavy requests more, serve repeats from memory, stop calling a feed that is failing and fall back to a second. `fin-marketdata` does all four on the Nano Gateway, with a small FX conversion operation alongside.

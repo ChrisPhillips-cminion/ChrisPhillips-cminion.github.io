@@ -12,4 +12,12 @@ _script
 _scripts/.venv/
 __pycache__/
 tmp
-_scripts
+
+# keep personal _scripts tooling out of the repo, but track the
+# publishing helpers the GitHub Action needs
+_scripts/*
+!_scripts/post_utils.py
+!_scripts/fix_post_dates.py
+!_scripts/schedule_posts.py
+!_scripts/publish_scheduled.py
+!_scripts/advent_schedule.json

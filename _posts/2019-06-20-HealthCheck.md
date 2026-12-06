@@ -1,9 +1,10 @@
 ---
 layout: post
-date: 2016-01-01 00:00:00
+date: 2019-06-20 00:00:00
 categories: Misc
 title: "Health Checking your environment"
 draft: true
+sitemap: false
 ---
 
 ## Intro
