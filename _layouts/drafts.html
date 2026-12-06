@@ -20,7 +20,7 @@ comments: true
       <!-- <li> -->
         {%- assign date_format = site.minima.date_format | default: "%b %-d, %Y" -%}
         {%- assign listed_date = post.scheduled | default: post.date -%}
-        <tr><td valign=top width=20%><span class="post-meta">{{ listed_date | date: date_format }}</span></td><td>
+        <tr><td valign=top width=20%><span class="post-meta">{{ listed_date | date: date_format }}</span>{%- if post.scheduled -%}<br><span class="post-meta">Scheduled</span>{%- endif -%}</td><td>
         <!-- <h3> -->
           <a class="post-link" href="{{ post.url | relative_url }}">
             {{ post.title | escape }}
