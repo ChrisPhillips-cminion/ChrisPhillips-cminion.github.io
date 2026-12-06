@@ -231,7 +231,7 @@ Order matters. `$contains` on a missing header gives no result, and an `If` cann
 
 The bearer token is checked for presence and forwarded to the account system with `SetAuthorization`, as in the payments post.
 
-`jwt: useIncoming` forwards only a token it can decode: three dot-separated base64url segments, with a header and payload that are JSON. A placeholder such as `Bearer test.jwt.token` is refused with a bare `400` before any other policy runs. The gateway does not check the signature or the expiry. It forwards them. My first test script used the placeholder, and every call that carried a bearer token failed. The script now sends a decodable token, and the payments post has the table of shapes it refuses.
+`jwt: useIncoming` forwards only a token it can decode: three dot-separated base64url segments, with a header and payload that are JSON. A placeholder such as `Bearer test.jwt.token` is refused with a bare `400` before any other policy runs. My first test script used the placeholder, and every call that carried a bearer token failed. The script now sends a decodable token, and the payments post has the table of shapes it refuses.
 
 ## Transform: normalise the request ID
 
@@ -474,7 +474,6 @@ every project.
   - `$telemetry('client_id')` works in a `Cache` key, and `dynamicValue` works as written in the rate limit definition.
   - A `queryParam` entry in `Block` with no value blocks the flag.
 - The cache expiry after ten seconds is not measured. That test is skipped unless `NANOGW_SLOW_TESTS=1` is set.
-- The gateway decodes the bearer token and does not verify it.
 - The consent is a pair of headers sent by the caller. The gateway trusts them. A real design looks the consent up or validates a signed token.
 - The conditional rate limit can be skipped by sending any `PSU-IP-Address`.
 - `Block` matches exact values only, so the scanner list is easy to evade.
