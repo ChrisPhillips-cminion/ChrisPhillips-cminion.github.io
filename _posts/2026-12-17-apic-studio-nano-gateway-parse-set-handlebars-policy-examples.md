@@ -411,6 +411,13 @@ Order  for  totals  (POST /1.0.0/nano-message/handlebars/render)
 - One `set` carries one target, so a method rewrite and a URI rewrite are two policies.
 - Handlebars renders blanks for anything it cannot find. Test the missing-field case.
 
+## The code
+
+All eleven policy sample APIs are on GitHub in
+[ChrisPhillips-cminion/nanogw-policy-samples](https://github.com/ChrisPhillips-cminion/nanogw-policy-samples); this one's resources are
+the `nano-message*.yml` files in the `nanogw-policy-samples` project folder. The
+[releases](https://github.com/ChrisPhillips-cminion/nanogw-policy-samples/releases) carry a ready-to-publish `apic build` archive.
+
 ## Limitations and Notes
 
 - Tested on a DataPower Nano Gateway with the API Connect 12.1 documentation set. Check the version you run.

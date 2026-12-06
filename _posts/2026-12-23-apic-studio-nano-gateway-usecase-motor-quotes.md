@@ -358,6 +358,14 @@ export NANOGW_DOMAIN=<gateway-ingress-domain>
 - Use triple braces in a Handlebars template for plain text.
 - Do not put a schema on a non-JSON response.
 
+## The code
+
+All six use-case APIs are on GitHub in
+[ChrisPhillips-cminion/nanogw-usecase-samples](https://github.com/ChrisPhillips-cminion/nanogw-usecase-samples); this one is the
+[`ins-motorquotes`](https://github.com/ChrisPhillips-cminion/nanogw-usecase-samples/tree/main/ins-motorquotes) project folder. The
+[releases](https://github.com/ChrisPhillips-cminion/nanogw-usecase-samples/releases) carry a ready-to-publish `apic build` archive of
+every project.
+
 ## Limitations and Notes
 
 - The live run settled everything I had only assumed in the first draft:

@@ -340,6 +340,14 @@ export NANOGW_DOMAIN=<gateway-ingress-domain>
 - Triage should err towards "complex". A wrongly complex claim costs a person a minute, and a wrongly fast-tracked one costs more.
 - An `Invoke` with `statusException` raises `CustomError`. A `Retry` or `Try` for a backend failure that lists only `InternalError` does nothing.
 
+## The code
+
+All six use-case APIs are on GitHub in
+[ChrisPhillips-cminion/nanogw-usecase-samples](https://github.com/ChrisPhillips-cminion/nanogw-usecase-samples); this one is the
+[`ins-claims`](https://github.com/ChrisPhillips-cminion/nanogw-usecase-samples/tree/main/ins-claims) project folder. The
+[releases](https://github.com/ChrisPhillips-cminion/nanogw-usecase-samples/releases) carry a ready-to-publish `apic build` archive of
+every project.
+
 ## Limitations and Notes
 
 - The live run settled these:

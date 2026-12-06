@@ -442,6 +442,13 @@ I would treat this policy as one layer. Validate parameters against the schema i
 | `Cache` | The second caller got the first caller's body. The key is the full relative URL. The entry expired inside 65 seconds. |
 | `SQLInjectionFilter` | Quoted payloads were blocked with `500`. The `%20` form of the same payload passed, and so did `UNION SELECT` with no quote. |
 
+## The code
+
+All eleven policy sample APIs are on GitHub in
+[ChrisPhillips-cminion/nanogw-policy-samples](https://github.com/ChrisPhillips-cminion/nanogw-policy-samples); this one's resources are
+the `nano-traffic*.yml` files in the `nanogw-policy-samples` project folder. The
+[releases](https://github.com/ChrisPhillips-cminion/nanogw-policy-samples/releases) carry a ready-to-publish `apic build` archive.
+
 ## Limitations and Notes
 
 * I ran these against one real gateway on a lab cluster, with TLS verified against the cluster's CA. Every response is from a live call. Hostnames, credentials and the upstream details are placeholders.

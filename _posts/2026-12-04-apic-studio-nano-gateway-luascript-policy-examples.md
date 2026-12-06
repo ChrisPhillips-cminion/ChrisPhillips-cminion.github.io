@@ -685,6 +685,13 @@ The caller gets a plain `500` and the canonical text. The Lua message is not ret
 - `error()` returned a plain `500` (Example 8).
 - A table passed to `resp.headers:set` came back as repeated response headers. Of two repeated request header lines, only the first reached the script (Example 5). Reading all of them needs an RFE.
 
+## The code
+
+All eleven policy sample APIs are on GitHub in
+[ChrisPhillips-cminion/nanogw-policy-samples](https://github.com/ChrisPhillips-cminion/nanogw-policy-samples); this one's resources are
+the `nano-luascript*.yml` files in the `nanogw-policy-samples` project folder. The
+[releases](https://github.com/ChrisPhillips-cminion/nanogw-policy-samples/releases) carry a ready-to-publish `apic build` archive.
+
 ## Limitations and Notes
 
 - Tested on a DataPower Nano Gateway with the API Connect 12.1 documentation set. Check the version you run.
