@@ -61,23 +61,38 @@ spec:
       { "correlationId": $variable('correlationId') }
 ```
 
-`valueType` sits directly under `spec`, next to `messageBody` or `variable`. The default is not in the documentation. Leave `valueType: jsonata` out and the expression comes back as literal text, with one exception: the default is variable resolution, so `$(myVar)` in the string is replaced, and nothing else is evaluated.
+`valueType` sits directly under `spec`, next to `messageBody` or `variable`. Its default is `variable`: the string is variable resolution, not evaluation, so `$(myVar)` is replaced and everything else is emitted literally. You must set `valueType: jsonata` to evaluate an expression as JSONata.
 
 An expression runs against its own message, not the request. A bare `orderId` in an expression that writes to `response` is nothing. Request data comes through the context functions: `$body('request').orderId`, `$header('request', 'X-Foo')`, `$queryParameter('request', 'q')`.
 
-Reading the message body is expensive, and an expression that calls `$body` six times pays six times. Call a context function once, use its result as the context with `. [ { ... } ]`, and read the fields by name. Examples 6, 7 and 8 do this.
+An expression that calls `$body` six times makes six copies of the message. The published samples call the context function for each field they need, which is straightforward and matches the responses below; if an operation is hot, bind the message once instead.
 
 ## What the runtime supports
 
-Nano Gateway 1.2 supports these built-in JSONata functions:
+The samples on this page were run on a Nano Gateway **1.0.1** runtime. Its JSONata is a subset of the language. An expression that calls a function the runtime does not implement does not fail at request time: it stops the API's runtime from starting at all (`503`, pod `CrashLoopBackOff`, `[T1006] Unrecognized Function <name>`). Copying a function name from the JSONata documentation is exactly how an API goes down.
 
 | Family | Functions |
 |---|---|
-| String | `$base64encode` `$base64decode` `$contains` `$join` `$match` `$replace` `$length` `$lowercase` `$split` `$string` `$substring` `$substringBefore` `$substringAfter` `$uppercase` `$trim` |
-| Object | `$error` |
-| Numeric | `$floor` `$ceil` `$abs` `$number` `$random` `$max` `$min` `$sum` `$average` |
+| String | `$string` `$length` `$substring` `$substringBefore` `$substringAfter` `$uppercase` `$lowercase` `$contains` |
+| Encoding | `$base64encode` `$base64decode` |
+| Numeric | `$number` `$floor` `$min` `$max` |
 | Boolean | `$boolean` `$not` `$exists` |
-| Array | `$count` |
+| Error | `$error` |
+| Assembly context | `$body` `$bodyType` `$header` `$headers` `$httpMethod` `$path` `$pathParameter` `$pathParameters` `$queryParameter` `$queryParameters` `$relativeUrl` `$statusCode` `$statusMessage` `$requestProperty` `$variable` `$gtid` `$tid` `$telemetry` |
+
+**Not available in 1.0.1** (the common surprises): `$trim` `$split` `$join` `$replace` `$pad` `$match` `$map` `$filter` `$reduce` `$sort` `$distinct` `$append` `$reverse` `$count` `$sum` `$average` `$round` `$abs` `$power` `$sqrt` `$formatNumber` `$keys` `$lookup` `$merge` `$spread` `$each` `$sift` `$type` `$now` `$millis`.
+
+`$split` and the rest of that list are JSONata 1.2 additions; on the 1.0.1 runtime used here, using one of them takes the whole API down as described above. That is why Example 3 isolates JWT segments with `$substringBefore`/`$substringAfter` instead of `$split`.
+
+Three constructs that the JSONata documentation presents as core language are also missing, and unlike an unknown function they fail at parse time as `Invalid Token`:
+
+| Construct | Example | Use instead |
+|---|---|---|
+| ternary | `cond ? a : b` | a `switch` policy with `cases` / `otherwise` |
+| lambda / higher-order | `$map(a, function($x){$x})` | one expression per element, or Lua |
+| block / assignment | `($x := 1; $x + 1)` | a `set` policy variable, or Lua |
+
+So there is no `$map`/`$filter`/`$reduce`, no date or time function, and no string trimming or splitting. Numbers above the signed 64-bit range are rejected at parse time too.
 
 Nano also adds its own functions on top of JSONata:
 
@@ -252,7 +267,7 @@ Hit this with your own credentials to see which app, plan and catalog the gatewa
 
 ## Example 3: inspect a bearer token
 
-`$split` breaks the token into its JWT segments. The `Authorization` header is read once and used as the context:
+The gateway has no `$split`; isolate the JWT segments with `$substringBefore`/`$substringAfter`, reading the header with `$header('request', 'Authorization')`:
 
 ```yaml
 kind: Set
@@ -270,18 +285,19 @@ spec:
   messageBody:
     messageName: response
     value: |
-      $header('request', 'Authorization') . [
-        {
-          "scheme": $substringBefore($, ' '),
-          "isBearer": $contains($, 'Bearer '),
-          "tokenLength": $length($substringAfter($, 'Bearer ')),
-          "jwtHeaderSegment": $split($substringAfter($, 'Bearer '), '.')[0],
-          "jwtPayloadSegment": $split($substringAfter($, 'Bearer '), '.')[1]
-        }
-      ]
+      {
+        "scheme": $substringBefore($header('request', 'Authorization'), ' '),
+        "isBearer": $contains($header('request', 'Authorization'), 'Bearer '),
+        "tokenLength": $length($substringAfter($header('request', 'Authorization'), 'Bearer ')),
+        "jwtHeaderSegment": $substringBefore(
+          $substringAfter($header('request', 'Authorization'), 'Bearer '), '.'),
+        "jwtPayloadSegment": $substringBefore(
+          $substringAfter($substringAfter($header('request', 'Authorization'), 'Bearer '), '.'),
+          '.')
+      }
 ```
 
-The output below came from my first version, which used `$substringBefore` and `$substringAfter` only. It has not been re-run against this version.
+The output below is from this expression.
 
 ```bash
 curl ... -X POST -H 'Content-Type: application/json' \
@@ -402,7 +418,7 @@ I rounded to cents with `$floor(x * 100 + 0.5) / 100`, and wrote the clamp out e
 
 ## Example 6: normalise query parameters
 
-Get the query parameters once and use them as the context. Each field is then read by name:
+Read each field with `$queryParameter('request', name)`. The whole map from `$queryParameters` is included as-is in the output:
 
 ```yaml
 kind: Set
@@ -420,21 +436,19 @@ spec:
   messageBody:
     messageName: response
     value: |
-      $queryParameters('request') . [
-        {
-          "q": $lowercase(q),
-          "qLength": $length(q),
-          "limit": $max([$min([$number(limit), 50]), 1]),
-          "exact": $boolean(exact),
-          "page": $number(page),
-          "hasPage": $exists(page),
-          "pageSuppliedAs": page,
-          "queryParameters": $
-        }
-      ]
+      {
+        "q": $lowercase($queryParameter('request', 'q')),
+        "qLength": $length($queryParameter('request', 'q')),
+        "limit": $max([$min([$number($queryParameter('request', 'limit')), 50]), 1]),
+        "exact": $boolean($queryParameter('request', 'exact')),
+        "page": $number($queryParameter('request', 'page')),
+        "hasPage": $exists($queryParameter('request', 'page')),
+        "pageSuppliedAs": $queryParameter('request', 'page'),
+        "queryParameters": $queryParameters('request')
+      }
 ```
 
-The outputs below came from my first version, which called `$queryParameter('request', ...)` once per field. They have not been re-run against this version.
+The outputs below are from this expression.
 
 ```bash
 curl ... "https://<gateway-host>/1.0.0/nano-jsonata/search?q=Ada%20Lovelace&limit=500&exact=true"
@@ -475,7 +489,7 @@ A missing `q` fails the whole operation, even though the other fields would have
 
 ## Example 7: path parameters
 
-`$pathParameters()` returns all the template variables. As in Example 6, use it as the context and read each one by name:
+`$pathParameter(name)` returns one template variable; `$pathParameters()` returns the whole map. Read the fields you need with `$pathParameter`:
 
 ```yaml
 kind: Set
@@ -493,20 +507,18 @@ spec:
   messageBody:
     messageName: response
     value: |
-      $pathParameters() . [
-        {
-          "tenant": tenant,
-          "normalized": $lowercase(tenant),
-          "region": $substringAfter(tenant, '-'),
-          "isEu": $lowercase($substringAfter(tenant, '-')) = 'eu',
-          "routeKey": 'tenant-' & $lowercase(tenant),
-          "method": $httpMethod('request'),
-          "pathParameters": $
-        }
-      ]
+      {
+        "tenant": $pathParameter('tenant'),
+        "normalized": $lowercase($pathParameter('tenant')),
+        "region": $substringAfter($pathParameter('tenant'), '-'),
+        "isEu": $lowercase($substringAfter($pathParameter('tenant'), '-')) = 'eu',
+        "routeKey": 'tenant-' & $lowercase($pathParameter('tenant')),
+        "method": $httpMethod('request'),
+        "pathParameters": $pathParameters()
+      }
 ```
 
-The outputs below came from my first version, which called `$pathParameter('tenant')` for every field. They have not been re-run against this version.
+The output below is from this expression.
 
 ```bash
 curl ... "https://<gateway-host>/1.0.0/nano-jsonata/tenant/acme-eu/config"
@@ -528,7 +540,7 @@ Like query parameters, path parameters are not URL-decoded. A call to `/tenant/A
 
 ## Example 8: base64
 
-The message body is expensive to copy, so read it once and use it as the context:
+Read the body with `$body('request')` and decode the `envelope` field:
 
 ```yaml
 kind: Set
@@ -546,19 +558,17 @@ spec:
   messageBody:
     messageName: response
     value: |
-      $body('request') . [
-        {
-          "decoded": $base64decode(envelope),
-          "decodedLength": $length($base64decode(envelope)),
-          "reencoded": $base64encode($base64decode(envelope)),
-          "roundTrips": $base64encode($base64decode(envelope)) = envelope,
-          "contentType": $bodyType('request'),
-          "prefix": $substring($base64decode(envelope), 0, 7)
-        }
-      ]
+      {
+        "decoded": $base64decode($body('request').envelope),
+        "decodedLength": $length($base64decode($body('request').envelope)),
+        "reencoded": $base64encode($base64decode($body('request').envelope)),
+        "roundTrips": $base64encode($base64decode($body('request').envelope)) = $body('request').envelope,
+        "contentType": $bodyType('request'),
+        "prefix": $substring($base64decode($body('request').envelope), 0, 7)
+      }
 ```
 
-The output below came from my first version, which called `$body('request')` for every field. It has not been re-run against this version.
+The output below is from this expression.
 
 Request body:
 
@@ -755,10 +765,10 @@ A bare path that selects nothing fails the whole operation.
 
 ## Summary
 
-- `valueType: jsonata` goes on the `set` policy, not on the variable or the message.
+- `valueType: jsonata` goes on the `set` policy, not on the variable or the message. Without it the default is variable resolution, so `$(name)` is substituted and the rest is literal.
 - Request data came through `$body('request')` and friends. A bare field name read the message the expression writes to.
 - Query and path parameters arrived as sent, with no URL decoding.
-- Read `$body`, `$queryParameters` and `$pathParameters` once and use the result as the context, instead of calling the function for every field.
+- The runtime's function set is smaller than the JSONata documentation. An unimplemented function (`$split` on 1.0.1, for example) stops the whole API from loading, so this page uses `$substringBefore`/`$substringAfter`.
 - A path that selects nothing returned a `500`.
 - `$error` returned a plain `500` with no message.
 
@@ -771,6 +781,7 @@ the `nano-jsonata*.yml` files in the `nanogw-policy-samples` project folder. The
 
 ## Limitations and Notes
 
-- Tested on a DataPower Nano Gateway with the API Connect 12.1 documentation set. Check the version you run.
-- The function lists above are for Nano Gateway 1.2. Check them against the version you run.
-- Examples 3, 6, 7 and 8 were rewritten after review. The responses shown are from the earlier versions, so re-run the new expressions before publication. Examples 3, 7 and 8 should return the same values, because only the plumbing changed. Example 6 is the one whose response shape may change: its earlier output shows `$queryParameters` returning an array of single-key objects when several parameters are present, and the rewrite reads the fields from that value as a single context. Confirm the shape when you re-run.
+- Tested on a DataPower Nano Gateway **1.0.1** runtime with the API Connect 12.1 documentation set. JSONata 1.2 adds functions, notably `$split`; the samples here use only 1.0.1 functions so they also load on 1.2.
+- The function lists above are for the 1.0.1 runtime. Check them against the version you run.
+- An expression that calls a function the runtime does not implement stops the API's runtime from starting (`503`, `CrashLoopBackOff`, `[T1006]`). It does not fail per request.
+- The expressions shown are the ones in the published policy samples (`nano-jsonata-*.yml`), so they are the ones that produced the responses above.
