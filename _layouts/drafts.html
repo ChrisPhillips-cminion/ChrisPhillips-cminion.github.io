@@ -19,7 +19,8 @@ comments: true
       {%- if  post.draft == true -%}
       <!-- <li> -->
         {%- assign date_format = site.minima.date_format | default: "%b %-d, %Y" -%}
-        <tr><td valign=top width=20%><span class="post-meta">{{ post.date | date: date_format }}</span></td><td>
+        {%- assign listed_date = post.scheduled | default: post.date -%}
+        <tr><td valign=top width=20%><span class="post-meta">{{ listed_date | date: date_format }}</span></td><td>
         <!-- <h3> -->
           <a class="post-link" href="{{ post.url | relative_url }}">
             {{ post.title | escape }}

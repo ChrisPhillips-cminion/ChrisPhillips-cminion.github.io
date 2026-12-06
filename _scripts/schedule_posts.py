@@ -8,7 +8,8 @@ for each entry:
 * sets the front-matter ``date`` to the same date,
 * adds ``scheduled: <date>`` and ``draft: true``,
 * adds ``sitemap: false`` so it stays out of sitemap.xml until published,
-* rewrites any ``{% post_url <old-slug> %}`` references to the new slug.
+* rewrites any ``{% post_url <old-slug> %}`` and
+  ``{% link _posts/<old-file>.md %}`` references to the new name.
 
 Nothing goes live here: the daily promoter removes ``draft`` once the
 ``scheduled`` date arrives.
@@ -35,17 +36,22 @@ from post_utils import (
 
 
 def update_post_url_refs(posts_dir: str, renames: dict[str, str]) -> int:
-    pat = re.compile(
-        r"\{%\s*post_url\s+(" + "|".join(map(re.escape, renames)) + r")\s*%\}"
-    )
+    alts = "|".join(map(re.escape, renames))
+    post_url_pat = re.compile(r"\{%\s*post_url\s+(" + alts + r")\s*%\}")
+    link_pat = re.compile(r"(\{%\s*link\s+_posts/)(" + alts + r")(\.md[^%]*%\})")
     touched = 0
     for path in glob.glob(os.path.join(posts_dir, "*.md")):
         with open(path, encoding="utf-8") as fh:
             text = fh.read()
-        new_text = pat.sub(lambda m: "{% post_url " + renames[m.group(1)] + " %}", text)
+        new_text = post_url_pat.sub(
+            lambda m: "{% post_url " + renames[m.group(1)] + " %}", text
+        )
+        new_text = link_pat.sub(
+            lambda m: m.group(1) + renames[m.group(2)] + m.group(3), new_text
+        )
         if new_text != text:
             touched += 1
-            print(f"   update post_url in {os.path.basename(path)}")
+            print(f"   update references in {os.path.basename(path)}")
             with open(path, "w", encoding="utf-8") as fh:
                 fh.write(new_text)
     return touched
