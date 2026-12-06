@@ -330,6 +330,13 @@ Internal Server Error
 - A `replenish` in one operation did not restore a `consume` in another.
 - With `exceedAction: continue` over-limit calls reached the backend. With `return500` the second call returned `500`.
 
+## The code
+
+All eleven policy sample APIs are on GitHub in
+[ChrisPhillips-cminion/nanogw-policy-samples](https://github.com/ChrisPhillips-cminion/nanogw-policy-samples); this one's resources are
+the `nano-ratelimit*.yml` files in the `nanogw-policy-samples` project folder. The
+[releases](https://github.com/ChrisPhillips-cminion/nanogw-policy-samples/releases) carry a ready-to-publish `apic build` archive.
+
 ## Limitations and Notes
 
 - Tested on a DataPower Nano Gateway with the API Connect 12.1 documentation set. Check the version you run.

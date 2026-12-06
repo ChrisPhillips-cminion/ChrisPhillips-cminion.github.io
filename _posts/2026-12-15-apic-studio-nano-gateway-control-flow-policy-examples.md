@@ -468,6 +468,13 @@ The attacker gets a bare `Forbidden`. There is no JSON body and nothing to say w
 - `Try` handles a failure. `Or` takes the first option that works.
 - Put `Block` first in the sequence.
 
+## The code
+
+All eleven policy sample APIs are on GitHub in
+[ChrisPhillips-cminion/nanogw-policy-samples](https://github.com/ChrisPhillips-cminion/nanogw-policy-samples); this one's resources are
+the `nano-flow*.yml` files in the `nanogw-policy-samples` project folder. The
+[releases](https://github.com/ChrisPhillips-cminion/nanogw-policy-samples/releases) carry a ready-to-publish `apic build` archive.
+
 ## Limitations and Notes
 
 - Tested on a DataPower Nano Gateway with the API Connect 12.1 documentation set. Check the version you run.

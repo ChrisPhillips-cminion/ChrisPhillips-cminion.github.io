@@ -231,7 +231,7 @@ Order matters. `$contains` on a missing header gives no result, and an `If` cann
 
 The bearer token is checked for presence and forwarded to the account system with `SetAuthorization`, as in the payments post.
 
-`jwt: useIncoming` forwards only a token it can decode: three dot-separated base64url segments, with a header and payload that are JSON. A placeholder such as `Bearer test.jwt.token` is refused with a bare `400` before any other policy runs. The gateway does not check the signature or the expiry. It forwards them. My first test script used the placeholder, and every call that carried a bearer token failed. The script now sends a decodable, unsigned token, and the payments post has the full table of shapes I tried.
+`jwt: useIncoming` forwards only a token it can decode: three dot-separated base64url segments, with a header and payload that are JSON. A placeholder such as `Bearer test.jwt.token` is refused with a bare `400` before any other policy runs. The gateway does not check the signature or the expiry. It forwards them. My first test script used the placeholder, and every call that carried a bearer token failed. The script now sends a decodable token, and the payments post has the table of shapes it refuses.
 
 ## Transform: normalise the request ID
 
@@ -455,6 +455,14 @@ export NANOGW_DOMAIN=<gateway-ingress-domain>
 - Use Lua for dates. JSONata cannot read a clock.
 - `Block` is an exact match. Treat it as a filter for lazy tools.
 - `SetAuthorization` with `jwt: useIncoming` needs a decodable token. A bare `400` before the assembly runs means it refused the token.
+
+## The code
+
+All six use-case APIs are on GitHub in
+[ChrisPhillips-cminion/nanogw-usecase-samples](https://github.com/ChrisPhillips-cminion/nanogw-usecase-samples); this one is the
+[`bank-openbanking`](https://github.com/ChrisPhillips-cminion/nanogw-usecase-samples/tree/main/bank-openbanking) project folder. The
+[releases](https://github.com/ChrisPhillips-cminion/nanogw-usecase-samples/releases) carry a ready-to-publish `apic build` archive of
+every project.
 
 ## Limitations and Notes
 

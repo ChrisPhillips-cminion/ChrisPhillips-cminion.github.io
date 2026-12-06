@@ -325,6 +325,14 @@ export NANOGW_DOMAIN=<gateway-ingress-domain>
 - Use Lua for tables and money rounding.
 - An `Invoke` with `statusException` raises `CustomError`. Put it in the `Try` catch list.
 
+## The code
+
+All six use-case APIs are on GitHub in
+[ChrisPhillips-cminion/nanogw-usecase-samples](https://github.com/ChrisPhillips-cminion/nanogw-usecase-samples); this one is the
+[`fin-marketdata`](https://github.com/ChrisPhillips-cminion/nanogw-usecase-samples/tree/main/fin-marketdata) project folder. The
+[releases](https://github.com/ChrisPhillips-cminion/nanogw-usecase-samples/releases) carry a ready-to-publish `apic build` archive of
+every project.
+
 ## Limitations and Notes
 
 - The live run settled everything I had only assumed in the first draft:

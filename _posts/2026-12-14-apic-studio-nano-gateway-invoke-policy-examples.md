@@ -422,6 +422,13 @@ The backend JSON body is gone. The gateway answered with the canonical status te
 - Use `output` in code view when you need to inspect or reshape the backend reply before the caller sees it.
 - Use `statusException` when a backend status should be an error in the assembly, not a pass-through.
 
+## The code
+
+All eleven policy sample APIs are on GitHub in
+[ChrisPhillips-cminion/nanogw-policy-samples](https://github.com/ChrisPhillips-cminion/nanogw-policy-samples); this one's resources are
+the `nano-invoke*.yml` files in the `nanogw-policy-samples` project folder. The
+[releases](https://github.com/ChrisPhillips-cminion/nanogw-policy-samples/releases) carry a ready-to-publish `apic build` archive.
+
 ## Limitations and Notes
 
 - Tested on a DataPower Nano Gateway with the API Connect 12.1 documentation set. Check the version you run.

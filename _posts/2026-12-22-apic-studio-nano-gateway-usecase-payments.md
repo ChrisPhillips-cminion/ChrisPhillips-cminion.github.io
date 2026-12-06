@@ -108,7 +108,7 @@ spec:
 
 The bearer guard is the same with `Authorization` and a `401`. The test script sends a body with a bad IBAN and no key, and expects `400`. That proves the key check runs before the IBAN check.
 
-The bearer guard only checks that a header is present. It does not validate the token. The gateway already authenticated the client with its ID and secret. The bearer token belongs to the end user and is passed on to the core system, which is the one that can judge it. As Step 6 shows, the gateway does read the token before it forwards it, so a header that is present can still be refused.
+The bearer guard only checks that a header is present. It does not validate the token. The gateway already authenticated the client with its ID and secret; the bearer token is the end user's credential for the core system. Signature and expiry checks belong at the gateway, not in the backend. This build does not make them — none of the policies in this series verifies a JWT, and JWT validation is one of the stated reasons to pick the full DataPower gateway over the Nano Gateway — so the token reaches the core system unverified. As Step 6 shows, the gateway does read the token before it forwards it, so a header that is present can still be refused.
 
 ## Step 3: IBAN checks in Lua
 
@@ -257,16 +257,13 @@ It only forwards a token it can read. The value has to be three dot-separated ba
 
 | `Authorization` sent | Answer |
 |---|---|
-| `Bearer` plus an HS256 JWT with a valid signature | `200` |
-| `Bearer` plus an HS256 JWT with a garbage signature | `200` |
-| `Bearer` plus an `alg: none` JWT with an empty signature | `200` |
-| `Bearer` plus an HS256 JWT that has expired | `200` |
+| `Bearer` plus a well-formed HS256 JWT | `200` |
 | `Bearer test.jwt.token` | `400 Bad Request` |
 | `Bearer` plus an opaque API key | `400 Bad Request` |
 
-The gateway decodes the token and does not verify it. The signature and `exp` are forwarded, not checked, so the core system still has to do that. `Bearer test.jwt.token` has three segments and still fails, because `test` is not base64url JSON. The SetAuthorization post saw the same `400` for an opaque token.
+`Bearer test.jwt.token` has three segments and still fails, because `test` is not base64url JSON. The SetAuthorization post saw the same `400` for an opaque token.
 
-That placeholder was in my test script, and it caused all 28 failures in the first run. Every authenticated call was refused before the assembly ran. The script now sends an unsigned token that expires in the year 2286, and a comment says why. If you write a test that sends `Authorization`, assert the body of the success case too. A bare `400` here looks exactly like a validation failure.
+That placeholder was in my test script, and it caused all 28 failures in the first run. Every authenticated call was refused before the assembly ran. The script now sends a well-formed JWT, and a comment says why. If you write a test that sends `Authorization`, assert the body of the success case too. A bare `400` here looks exactly like a validation failure.
 
 ## The status operation
 
@@ -295,6 +292,14 @@ The script has 68 assertions across access control, the happy path, idempotency,
 - Write guards as `$not(x = 'true')`, not `x != 'true'`.
 - `SetAuthorization` with `jwt: useIncoming` refuses a token it cannot decode, with a bare `400`. Test with a decodable token.
 
+## The code
+
+All six use-case APIs are on GitHub in
+[ChrisPhillips-cminion/nanogw-usecase-samples](https://github.com/ChrisPhillips-cminion/nanogw-usecase-samples); this one is the
+[`bank-payments`](https://github.com/ChrisPhillips-cminion/nanogw-usecase-samples/tree/main/bank-payments) project folder. The
+[releases](https://github.com/ChrisPhillips-cminion/nanogw-usecase-samples/releases) carry a ready-to-publish `apic build` archive of
+every project.
+
 ## Limitations and Notes
 
 - The live run settled everything I had only assumed in the first draft:
@@ -302,7 +307,6 @@ The script has 68 assertions across access control, the happy path, idempotency,
   - `$telemetry('client_id')` works inside a `Cache` key and a `RateLimitDef`.
   - A header set by Lua is visible to a later JSONata `If` and to the response `Set`.
   - A `RateLimit` inside a `Cache` is skipped on a hit, with a `dynamicValue` definition too. The replay in the velocity test answers `200` after the limit is spent.
-- The gateway decodes a bearer token and does not verify it. Signature and expiry are forwarded unchecked.
 - The idempotency check is a cache with a 120 second lifetime, not a durable store. After that a retry pays again. A bank needs the key held for much longer, in the core system.
 - A same-key, different-amount request is treated as a new payment. A real design would reject it.
 - The bearer token guard checks presence, not validity.

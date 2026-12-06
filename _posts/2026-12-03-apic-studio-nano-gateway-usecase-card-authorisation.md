@@ -353,6 +353,14 @@ export NANOGW_DOMAIN=<gateway-ingress-domain>
 - An `Invoke` with `statusException` raises `CustomError`. List it in every `Retry` and `Try` that handles a backend failure.
 - What is serving is not the folder you are reading. Run the live matrix after every publish.
 
+## The code
+
+All six use-case APIs are on GitHub in
+[ChrisPhillips-cminion/nanogw-usecase-samples](https://github.com/ChrisPhillips-cminion/nanogw-usecase-samples); this one is the
+[`bank-cardfraud`](https://github.com/ChrisPhillips-cminion/nanogw-usecase-samples/tree/main/bank-cardfraud) project folder. The
+[releases](https://github.com/ChrisPhillips-cminion/nanogw-usecase-samples/releases) carry a ready-to-publish `apic build` archive of
+every project.
+
 ## Limitations and Notes
 
 - The fixed source has not been run on a gateway. The last live run was against a stale revision, and 38 of 65 assertions passed on it.

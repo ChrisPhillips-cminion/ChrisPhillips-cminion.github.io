@@ -762,6 +762,13 @@ A bare path that selects nothing fails the whole operation.
 - A path that selects nothing returned a `500`.
 - `$error` returned a plain `500` with no message.
 
+## The code
+
+All eleven policy sample APIs are on GitHub in
+[ChrisPhillips-cminion/nanogw-policy-samples](https://github.com/ChrisPhillips-cminion/nanogw-policy-samples); this one's resources are
+the `nano-jsonata*.yml` files in the `nanogw-policy-samples` project folder. The
+[releases](https://github.com/ChrisPhillips-cminion/nanogw-policy-samples/releases) carry a ready-to-publish `apic build` archive.
+
 ## Limitations and Notes
 
 - Tested on a DataPower Nano Gateway with the API Connect 12.1 documentation set. Check the version you run.
