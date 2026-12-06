@@ -30,14 +30,29 @@
         <br>
         <hr />
         <h3><a class="page-link" href="/authors.html">Guest Authors</a></h3>
-        {% assign people =  site.data.people  | sort %}
-        {%- for tempA in people -%}
-        {% assign author =  tempA[1] %}
-        {%- if  author['hide'] != true  -%}
-
+        {%- comment -%}
+          Same list as _layouts/authors.html: entries from _data/people.yml that
+          are not hidden and have at least one published post, ordered by
+          display_name rather than by the YAML key.
+        {%- endcomment -%}
+        {%- assign published = site.posts | where_exp: "p", "p.draft != true" | where_exp: "p", "p.draft != 'hidden'" -%}
+        {%- assign named = "" | split: "" -%}
+        {%- for post in published -%}
+          {%- for a in post.author -%}
+            {%- unless named contains a -%}{%- assign named = named | push: a -%}{%- endunless -%}
+          {%- endfor -%}
+        {%- endfor -%}
+        {%- assign authors = "" | split: "" -%}
+        {%- for pair in site.data.people -%}
+          {%- assign candidate = pair[1] -%}
+          {%- if candidate.hide != true and named contains candidate.name -%}
+            {%- assign authors = authors | push: candidate -%}
+          {%- endif -%}
+        {%- endfor -%}
+        {%- assign authors = authors | sort_natural: "display_name" -%}
+        {%- for author in authors -%}
         <li><a href="/authors.html#{{ author.name | slugify }}" class="post-tag">{{ author.display_name }}</a></li>
-        {%- endif -%}
-        {% endfor %}
+        {%- endfor -%}
       </div>
     </div>
   </div>

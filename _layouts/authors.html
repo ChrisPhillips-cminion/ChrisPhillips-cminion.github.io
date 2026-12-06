@@ -3,39 +3,50 @@ layout: default
 comments: true
 ---
 {%- assign date_format = site.minima.date_format | default: "%b %-d, %Y" -%}
+{%- comment -%}
+  Built from _data/people.yml. An entry is listed only if it is not hidden and
+  appears in the `author` front matter of at least one published post, and the
+  list is ordered by display_name (case-insensitive) instead of by the YAML
+  key, so "Kai Zhang" sorts under K and not after "Usame Goksun".
+{%- endcomment -%}
+{%- assign published = site.posts | where_exp: "p", "p.draft != true" | where_exp: "p", "p.draft != 'hidden'" -%}
+{%- assign named = "" | split: "" -%}
+{%- for post in published -%}
+  {%- for a in post.author -%}
+    {%- unless named contains a -%}{%- assign named = named | push: a -%}{%- endunless -%}
+  {%- endfor -%}
+{%- endfor -%}
+{%- assign authors = "" | split: "" -%}
+{%- for pair in site.data.people -%}
+  {%- assign candidate = pair[1] -%}
+  {%- if candidate.hide != true and named contains candidate.name -%}
+    {%- assign authors = authors | push: candidate -%}
+  {%- endif -%}
+{%- endfor -%}
+{%- assign authors = authors | sort_natural: "display_name" -%}
 <div class="tags-expo">
   <title>Authors</title>
   <div class="tags-expo-list">
     <h2>Guest Authors</h2>
-    {% assign people =  site.data.people  | sort %}
-    {%- for tempA in people -%}
-      {% assign author =  tempA[1] %}
-      {%- if  author['hide'] != true  -%}
+    {%- for author in authors -%}
         <li><a href="#{{ author.name | slugify }}" class="post-tag">{{ author.display_name }}</a> {%- include author-social.html -%}</li>
-      {% endif %}
-    {% endfor %}
+    {%- endfor -%}
     <br>
   </div>
   <hr/>
   <div class="tags-expo-section">
-    {% assign people =  site.data.people  | sort %}
-    {%- for tempA in people -%}
-    {% assign author =  tempA[1] %}
-      {%- if  author['hide'] != true  -%}
-
+    {%- for author in authors -%}
         <h2 id="{{ author.name | slugify }}">{{ author.display_name }}</h2> {%- include author-social.html -%}
-        {%- if author['bio']  -%}
+        {%- if author.bio -%}
           <p>{{ author.bio }}</p>
         {% endif %}
         <table>
-          {% for post in site.posts %}
-{%- if post.author contains author.name and post.draft != true -%}
+          {%- for post in published -%}
+            {%- if post.author contains author.name -%}
                <li><a href="{{ post.url | relative_url }}">{{ post.date | date: date_format }} - {{ post.title }}</a></li>
-               {% endif %}
-
-           {% endfor %}
+            {%- endif -%}
+          {%- endfor -%}
         </table>
-      {% endif %}
-    {% endfor %}
+    {%- endfor -%}
   </div>
 </div>
