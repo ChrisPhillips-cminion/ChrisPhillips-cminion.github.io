@@ -17,7 +17,7 @@ Configuring the SSL cipher priority order is a critical security requirement whe
 
 This requires a gateway extension to configure, regardless of the form factor of your API Gateway. 
 
-A Gateway extension is made up of a manifest, and the files needed for the config work. In this case it is a single gwd_extension json file.
+A Gateway extension is made up of a manifest, and the files needed for the config work. In this case it is a single gwd_extension json file. The `gwd_extension` type was introduced in API Connect 10.5.0.5 and 10.5.4, and lets you customize the DataPower objects created by the API Connect Gateway Service using the same object names you see in API Manager. Each customization is just an array of standard DataPower CLI commands. For a full explanation of how these extensions and their scoping rules work, see Charles Coble's post [What is a gwd_extension?](https://community.ibm.com/community/user/blogs/charles-coble/2025/01/14/what-is-a-gwd-extension).
 
 ## Understanding SSL Cipher Priority
 
@@ -42,39 +42,75 @@ The SSL cipher priority order determines which cipher suites are offered and pre
             "no ciphers",
             "no curves",
             "protocols TLSv1d2+TLSv1d3",
-            "ciphers AES_256_GCM_SHA384 ",
-            "ciphers AES_128_GCM_SHA256 ",
-            "ciphers AES_128_CCM_SHA256 ",
-            "ciphers AES_128_CCM_8_SHA256 ",
+            "ciphers AES_256_GCM_SHA384",
+            "ciphers AES_128_GCM_SHA256",
+            "ciphers AES_128_CCM_SHA256",
+            "ciphers AES_128_CCM_8_SHA256",
             "disable-renegotiation off",
             "curves secp256r1",
             "curves secp384r1"
          ]
       }
    }
+}
 
 ```
 
 ### Understanding the Configuration
 
-**Important:** The `"_global"` key in the configuration applies these settings to **ALL TLS client profiles** in the API Gateway. If you want to modify only a specific TLS client profile, replace `"_global"` with the exact profile name (e.g., `"x2020_x2020_tlsp-analytics-ingestion-defaultV1.0.0"`).
+**Important:** The `"_global"` scope applies these settings to **ALL TLS client profiles** in the API Gateway. To target specific TLS client profiles instead, there are two options depending on your goal:
 
-**Example for specific profile:**
+| Scope | Applies to |
+|-------|------------|
+| `"_global"` | All TLS client profiles in the Gateway Service |
+| `"_global"` → `"_instance"` | A **global instance**: every TLS profile with a matching name and version, regardless of which org or catalog it is in |
+| `"_instance"` | A single TLS profile instance, in a specific provider organization and catalog |
+
+Customizations are applied from least specific to most specific scope, and the profile is always identified by its name and version as shown in API Manager (e.g. `my-tls-profileV1.0.0`).
+
+**Example for a global instance** - overrides every instance of the `x2020_x2020_tlsp-analytics-ingestion-defaultV1.0.0` profile (matched by name and version), regardless of which org or catalog it is used in:
 ```json
 {
    "tls-client":{
-      "x2020_x2020_tlsp-analytics-ingestion-defaultV1.0.0":{
-         "profile":[
-            "no ciphers",
-            "ciphers AES_256_GCM_SHA384",
-            "ciphers AES_128_GCM_SHA256"
-         ]
+      "_global":{
+         "_instance":{
+            "x2020_x2020_tlsp-analytics-ingestion-defaultV1.0.0":{
+               "profile":[
+                  "no ciphers",
+                  "ciphers AES_256_GCM_SHA384",
+                  "ciphers AES_128_GCM_SHA256"
+               ]
+            }
+         }
       }
    }
 }
 ```
 
-In the above sample we are overriding the SSL client configuration in the API Gateway. The configuration sets:
+**Example for a single instance** - overrides only the `my-tls-profileV1.0.0` profile in the `my-org` provider organization and `my-catalog` catalog:
+```json
+{
+   "tls-client":{
+      "_instance":{
+         "my-org":{
+            "my-catalog":{
+               "my-tls-profileV1.0.0":{
+                  "profile":[
+                     "no ciphers",
+                     "ciphers AES_256_GCM_SHA384",
+                     "ciphers AES_128_GCM_SHA256"
+                  ]
+               }
+            }
+         }
+      }
+   }
+}
+```
+
+There are additional scopes available for `tls-client` objects (such as `_organization._instance` and `_catalog`), as well as an `@exclusive` attribute that stops a scope from inheriting customizations from broader scopes. See [What is a gwd_extension?](https://community.ibm.com/community/user/blogs/charles-coble/2025/01/14/what-is-a-gwd-extension) for the full details.
+
+In the Step 1 sample we are overriding the SSL client configuration for every TLS client profile in the API Gateway. The configuration sets:
 
 - **Protocols**: Both TLS 1.2 and TLS 1.3 are enabled
 - **Cipher Priority Order**: The ciphers are listed in **strict priority order**. The gateway will:
@@ -99,14 +135,15 @@ In the above sample we are overriding the SSL client configuration in the API Ga
 		"files": [
 			{
 				"filename": "gwd.ssl-cipher.json",
-				"type": "gwd_extension"
+				"type": "gwd_extension",
+				"deploy": "immediate"
 			}
 		]
 	}
 }
 ```
 
-The sample manifest simply references the other file that we need in this sample. If you are doing anything more complex then you may need to add additional properties here. It is recommended that you build on the existing one if you are already using one.
+The sample manifest simply references the other file that we need in this sample. The `deploy` property can be set to `immediate` or `deferred`; deferred customizations are only applied when the apic-gw-service is restarted. If you are doing anything more complex then you may need to add additional properties here. It is recommended that you build on the existing one if you are already using one.
 
 ### Step 3: Package and Deploy
 
@@ -136,6 +173,7 @@ You can verify the configuration by:
 
 ## Additional Resources
 
+- [What is a gwd_extension? (Charles Coble, IBM Community)](https://community.ibm.com/community/user/blogs/charles-coble/2025/01/14/what-is-a-gwd-extension)
 - [DataPower SSL Configuration Guide](https://www.ibm.com/docs/en/datapower-gateway)
 - [OpenSSL Cipher Suite Names](https://www.openssl.org/docs/man1.1.1/man1/ciphers.html)
 
