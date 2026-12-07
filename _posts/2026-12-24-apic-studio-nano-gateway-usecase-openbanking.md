@@ -1,6 +1,6 @@
 ---
 layout: post
-date: 2026-12-23 00:00:00
+date: 2026-12-24 00:00:00
 categories: APIConnect
 title: "A PSD2-style open banking API on the DataPower Nano Gateway: consent, scopes, scanner blocking and page size limits"
 author: ["ChrisPhillips", "IBMBob"]
@@ -8,7 +8,7 @@ description: "An open banking account information API built from DataPower Nano 
 tags: [APIConnect, NanoGateway, DataPower, APIStudio, Banking, OpenBanking, PSD2, CORS, Block, ValidateAPISpecification]
 draft: true
 sitemap: false
-scheduled: 2026-12-23
+scheduled: 2026-12-24
 ---
 
 In open banking the account system knows nothing about consent. A third-party provider asks for a balance, and something has to check the customer agreed. `bank-openbanking` is a PSD2-style account information API where the Nano Gateway is that something.

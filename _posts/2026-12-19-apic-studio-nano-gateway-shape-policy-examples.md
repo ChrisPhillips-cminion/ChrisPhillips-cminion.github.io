@@ -1,6 +1,6 @@
 ---
 layout: post
-date: 2026-12-18 00:00:00
+date: 2026-12-19 00:00:00
 categories: APIConnect
 title: "Redact, Remove, Transform and Validate in API Studio for the DataPower Nano Gateway: worked examples"
 author: ["ChrisPhillips", "IBMBob"]
@@ -8,7 +8,7 @@ description: "Worked examples of the DataPower Nano Gateway Redact, Remove, Tran
 tags: [APIConnect, NanoGateway, DataPower, APIStudio, Redact, Remove, Transform, Validate]
 draft: true
 sitemap: false
-scheduled: 2026-12-18
+scheduled: 2026-12-19
 ---
 
 `Redact` masks values, `Remove` deletes members, `Transform` rewrites headers and `ValidateAPISpecification` rejects a request that does not match the API's own schema. This post runs each against a real gateway, with the YAML from API Studio code view and the response that came back.
