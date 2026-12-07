@@ -229,7 +229,7 @@ The switch that routes this case runs both policies in order:
 
 ### distributedVariable
 
-`distributedVariable` uses the same `$(name)` syntax, but resolves the name against a distributed variable rather than a variable held by this assembly. The value is set through the `distributedVariable` field of a `Set` policy, so it lives in the gateway's shared variable service and is visible to other assemblies. The target looks identical to the `variables` case:
+`distributedVariable` uses the same `$(name)` syntax, but resolves the name against a distributed variable rather than a variable held by this assembly. The value lives in the gateway's shared variable service, so the target looks identical to the `variables` case:
 
 ```yaml
         url: https://backend.example.com$(identityProvidersPath)
