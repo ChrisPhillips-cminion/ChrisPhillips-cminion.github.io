@@ -3,7 +3,7 @@ layout: post
 date: 2026-12-15 00:00:00
 categories: APIConnect
 title: "The invoke policy in API Studio for the DataPower Nano Gateway: worked examples"
-author: ["ChrisPhillips", "IBMBob"]
+author: ["ChrisPhillips", "IBMBob", "VigneshLoganathan"]
 description: "Worked examples of the DataPower Nano Gateway invoke policy in IBM API Studio, with the code view YAML and the real response: verbs, urlType, HTTP version, intermediate messages and statusException."
 tags: [APIConnect, NanoGateway, DataPower, APIStudio, Invoke]
 draft: true
