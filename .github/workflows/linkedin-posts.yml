@@ -1,0 +1,57 @@
+name: Share posts to LinkedIn
+
+# Shares each article to LinkedIn the day after it goes live.
+# Articles are promoted at 06:00 UTC by publish-scheduled.yml; this runs
+# the next morning and shares everything published the previous day.
+# Requires the LINKEDIN_ACCESS_TOKEN secret (see _scripts/LINKEDIN.md);
+# without it the job skips gracefully.
+
+on:
+  schedule:
+    - cron: "0 8 * * *"   # 08:00 UTC every day
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "Share posts published on this date (YYYY-MM-DD, default: yesterday)"
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: linkedin-posts
+  cancel-in-progress: false
+
+jobs:
+  share:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Share yesterday's posts to LinkedIn
+        env:
+          LINKEDIN_ACCESS_TOKEN: ${{ secrets.LINKEDIN_ACCESS_TOKEN }}
+          LINKEDIN_AUTHOR_URN: ${{ secrets.LINKEDIN_AUTHOR_URN }}
+          SHARE_DATE: ${{ github.event.inputs.date }}
+        run: |
+          args=(--apply)
+          if [ -n "$SHARE_DATE" ]; then args+=(--date "$SHARE_DATE"); fi
+          python3 _scripts/post_to_linkedin.py "${args[@]}"
+
+      - name: Commit share log
+        run: |
+          if ! git diff --quiet _scripts/linkedin_log.json; then
+            git add _scripts/linkedin_log.json
+            git -c user.name="github-actions[bot]" \
+                -c user.email="github-actions[bot]@users.noreply.github.com" \
+                commit -m "Update LinkedIn share log"
+            git push
+          else
+            echo "share log unchanged"
+          fi
