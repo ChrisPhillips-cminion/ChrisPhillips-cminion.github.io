@@ -21,7 +21,3 @@ _scripts/*
 !_scripts/schedule_posts.py
 !_scripts/publish_scheduled.py
 !_scripts/advent_schedule.json
-!_scripts/post_to_linkedin.py
-!_scripts/linkedin_auth.py
-!_scripts/linkedin_log.json
-!_scripts/LINKEDIN.md
