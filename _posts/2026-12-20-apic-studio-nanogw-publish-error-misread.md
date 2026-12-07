@@ -1,6 +1,6 @@
 ---
 layout: post
-date: 2026-12-09 00:00:00
+date: 2026-12-20 00:00:00
 categories: APIConnect
 title: "QuickNote: a page of publish errors, and the setting that wasn't the problem"
 author: ["ChrisPhillips", "RickyMoorhouse", "IBMBob"]
@@ -8,7 +8,7 @@ description: "We imported the Nano Gateway RateLimit sample on API Connect 12.1.
 tags: [APIConnect, NanoGateway, APIStudio, RateLimit, Troubleshooting]
 draft: true
 sitemap: false
-scheduled: 2026-12-09
+scheduled: 2026-12-20
 ---
 
 We have been working through my Nano Gateway policy samples on an API Connect 12.1.1.4 stack. We imported the RateLimit sample project, hit Publish, and got a page of errors back.
@@ -49,6 +49,6 @@ Read as written, the error told the complete story. It took a human to misread i
 
 If you want to try the same thing on your own stack, the sample that started all this is in [ChrisPhillips-cminion/nanogw-policy-samples](https://github.com/ChrisPhillips-cminion/nanogw-policy-samples) — the ratelimit resources are the `nano-ratelimit*.yml` files, and the [releases](https://github.com/ChrisPhillips-cminion/nanogw-policy-samples/releases) carry a ready-to-publish `apic build` archive.
 
-The full set of RateLimit variations is in [the RateLimit worked examples]({% post_url 2026-12-20-apic-studio-nano-gateway-ratelimit-policy-examples %}), and if you're adding operation switches, [the switch policy worked examples]({% post_url 2026-12-17-apic-studio-nano-gateway-switch-policy-examples %}) show the YAML that the code view gives you.
+The full set of RateLimit variations is in [the RateLimit worked examples]({% post_url 2026-12-09-apic-studio-nano-gateway-ratelimit-policy-examples %}), and if you're adding operation switches, [the switch policy worked examples]({% post_url 2026-12-17-apic-studio-nano-gateway-switch-policy-examples %}) show the YAML that the code view gives you.
 
 And if you ever get a page of publish errors in API Studio: read past the footer. The complaint is in there.
