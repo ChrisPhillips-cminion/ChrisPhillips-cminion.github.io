@@ -430,7 +430,9 @@ spec:
 
 Turning redirects on is worth knowing about: with the default, a backend that answers `302` gives the caller a `302`, which is rarely what an API facade should do. `persistentConnections` is already on for you, so the only reason to set it explicitly is to turn it off - a backend that closes connections quickly, or a test that needs a clean connection per call. `compressRequest` is the only one of the five that changes the bytes on the wire; leave it at `none` unless you know the backend expects a compressed body.
 
-> The invoke policy also has a `cache` option. It changes what the assembly does with a whole response, not just the call, so it gets its own worked examples in a dedicated article rather than a row in the table above.
+## The cache option
+
+The invoke policy also has a `cache` option. It changes what the assembly does with a whole response, not just the call, so it gets its own worked examples in a dedicated article rather than a row in the table above.
 
 ## Summary
 
