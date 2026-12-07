@@ -1,6 +1,6 @@
 ---
 layout: post
-date: 2026-12-24 00:00:00
+date: 2026-12-25 00:00:00
 categories: APIConnect
 title: "Card authorisation on the DataPower Nano Gateway: Luhn, risk scoring, a weighted limit and a stand-in fallback"
 author: ["ChrisPhillips", "IBMBob"]
@@ -8,7 +8,7 @@ description: "A card authorisation API built from DataPower Nano Gateway policie
 tags: [APIConnect, NanoGateway, DataPower, APIStudio, Banking, Cards, Fraud, Lua, RateLimit, Retry, Redact]
 draft: true
 sitemap: false
-scheduled: 2026-12-24
+scheduled: 2026-12-25
 ---
 
 A card authorisation API has to decline anything that looks like fraud and approve what it can when the authorisation engine is down. `bank-cardfraud` is one `POST /authorisations` operation that does both on the Nano Gateway.

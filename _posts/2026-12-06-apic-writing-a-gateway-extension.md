@@ -85,7 +85,7 @@ Every one of these is a `gwd_extension` override file plus a manifest:
 - [Setting an invoke proxy]({% link _posts/2024-08-01-setting-invoke-proxy.md %})
 - [Creating a rate limit object]({% link _posts/2024-08-07-creating-a-rate-limit.md %}) — the `assembly-rate-limit` example above, in full
 - [Circuit breaker in API Connect]({% link _posts/2025-03-7-APIC-CircuitBreaker2025.md %})
-- [Setting SSL cipher priority order]({% link _posts/2026-12-12-setting-ssl-cipher-priority.md %})
+- [Setting SSL cipher priority order]({% link _posts/2026-12-13-setting-ssl-cipher-priority.md %})
 
 For v2018 the mechanism was entirely different — configmaps and `apicup`: [the old approach]({% link _posts/2021-02-26-APIC2018-gwextension.md %}).
 

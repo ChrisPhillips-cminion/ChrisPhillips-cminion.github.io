@@ -1,6 +1,6 @@
 ---
 layout: post
-date: 2026-12-19 00:00:00
+date: 2026-12-20 00:00:00
 categories: APIConnect
 title: "The SetAuthorization policy in API Studio for the DataPower Nano Gateway: worked examples"
 author: ["ChrisPhillips", "IBMBob"]
@@ -8,7 +8,7 @@ description: "The tested modes of the DataPower Nano Gateway SetAuthorization po
 tags: [APIConnect, NanoGateway, DataPower, APIStudio, SetAuthorization]
 draft: true
 sitemap: false
-scheduled: 2026-12-19
+scheduled: 2026-12-20
 ---
 
 SetAuthorization decides what the backend sees in the `Authorization` header. This post runs each mode against a backend that echoes back the headers it received.

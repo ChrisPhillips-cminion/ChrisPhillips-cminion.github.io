@@ -1,6 +1,6 @@
 ---
 layout: post
-date: 2026-12-17 00:00:00
+date: 2026-12-18 00:00:00
 categories: APIConnect
 title: "Parse, Set and Handlebars in API Studio for the DataPower Nano Gateway: worked examples"
 author: ["ChrisPhillips", "IBMBob"]
@@ -8,7 +8,7 @@ description: "Worked examples of the DataPower Nano Gateway Parse, Set and Handl
 tags: [APIConnect, NanoGateway, DataPower, APIStudio, Parse, Set, Handlebars]
 draft: true
 sitemap: false
-scheduled: 2026-12-17
+scheduled: 2026-12-18
 ---
 
 This post runs the Nano Gateway `Parse`, `Set` and `HandlebarsTemplate` policies against a real gateway, with the YAML from API Studio code view and the response that came back.
