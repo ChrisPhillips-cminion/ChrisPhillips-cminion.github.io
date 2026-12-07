@@ -1,6 +1,6 @@
 ---
 layout: post
-date: 2026-12-03 00:00:00
+date: 2026-12-09 00:00:00
 categories: APIConnect
 title: "A market data API on the DataPower Nano Gateway: weighted limits, a short cache, a circuit breaker and a failover feed"
 author: ["ChrisPhillips", "IBMBob"]
@@ -8,6 +8,7 @@ description: "A market data and FX conversion API built from DataPower Nano Gate
 tags: [APIConnect, NanoGateway, DataPower, APIStudio, FinancialServices, MarketData, RateLimit, CircuitBreaker, Cache, CORS]
 draft: true
 sitemap: false
+scheduled: 2026-12-09
 ---
 
 A price feed is expensive, slow to recover and easy to overload. In front of one, the gateway should charge heavy requests more, serve repeats from memory, stop calling a feed that is failing and fall back to a second. `fin-marketdata` does all four on the Nano Gateway, with a small FX conversion operation alongside.
