@@ -4,8 +4,8 @@ date: 2026-12-09 00:00:00
 categories: APIConnect
 title: "The RateLimit policy in API Studio for the DataPower Nano Gateway: worked examples"
 author: ["ChrisPhillips", "IBMBob"]
-description: "Worked examples of the DataPower Nano Gateway RateLimit policy in IBM API Studio, with the code view YAML and the real response: a windowed limit, per-tenant keys, weighted calls, refunds, continue and return500."
-tags: [APIConnect, NanoGateway, DataPower, APIStudio, RateLimit]
+description: "Worked examples of the DataPower Nano Gateway RateLimit policy in IBM API Studio, with the code view YAML and the real response: a windowed limit, per-tenant keys, weighted calls, refunds, continue and return500, plus target, the four operations, intervalOffset and the three ways to supply a definition."
+tags: [APIConnect, NanoGateway, DataPower, APIStudio, RateLimit, intervalOffset, JSONata]
 draft: true
 sitemap: false
 scheduled: 2026-12-09
@@ -75,6 +75,7 @@ metadata:
     gatewayTypes:
       - nano
 spec:
+  target: ALL
   limits:
     - limitDef:
         name: quota
@@ -83,9 +84,44 @@ spec:
           $ref: nanogw-policy-samples:nano-ratelimit-def-quota:1.0.0
 ```
 
-`max` is the allowance for each interval. `intervalLen` and `intervalUnit` set the window. I used one minute throughout. My project used the two-resource form above.
+`target` sits at the top of the spec and decides which callers the whole action applies to. A caller outside the target skips the action completely: no counter moves, no limit is checked and nothing is refused. Every sample here uses `target: ALL`, so every caller is counted.
 
-`dynamicValue`, `weightExpr` and `exceedAction` sit under `extensions.dp-nano-gateway.spec` in my project files.
+`max` is the allowance for each interval, and `max: 0` means unlimited - a useful way to ship a limit switched off. `intervalLen` and `intervalUnit` set the window; the units are `second`, `minute`, `hour` and `day`. I used one minute throughout. My project used the two-resource form above.
+
+`dynamicValue`, `weightExpr`, `exceedAction` and `intervalOffset` sit under `extensions.dp-nano-gateway.spec` in my project files.
+
+## The four operations
+
+Each entry under `limits` names a limit and an `operation`:
+
+| `operation` | What it does |
+|---|---|
+| `consume` | Takes the weight out of the bucket, and refuses when the bucket is empty. |
+| `check` | Reads the remaining count and refuses when it is empty, without taking anything. |
+| `replenish` | Puts the weight back, whether or not the limit is exceeded. |
+| `update` | Sets the count directly, which is how a window is reset by hand. |
+
+`exceedAction` only has an effect on the operations that can raise a `LimitExceeded` error, which are `consume` and `check`. `replenish` and `update` never refuse a call.
+
+The examples below use `consume` and `replenish`. `check` and `update` take the same shape with a different `operation` value.
+
+## The three ways to supply a definition
+
+The examples here use the inline form: the action carries the numbers through a `$ref` to a `RateLimitDef` in the same project. Two other forms exist, and both are about sharing one budget:
+
+| Form | Where the numbers live |
+|---|---|
+| inline | a `RateLimitDef` referenced from the action, as in every example here. |
+| `alias` | a `rateLimitMap` entry in the plan, so the budget belongs to the product rather than to one API. |
+| `global` | a definition held at gateway scope, so several APIs spend from the same counter. |
+
+Neither `alias` nor `global` is exercised in this post. Both are configuration of the plan or the gateway rather than of the assembly, and both are what you want once more than one API is spending the same allowance.
+
+## intervalOffset
+
+`intervalOffset` decides where a window starts. It takes `0` by default, which leaves the interval starting where it naturally would, and `-1`, which starts it at an arbitrary offset.
+
+The point of `-1` is a fleet. If every gateway starts its minute at `:00`, the reset arrives everywhere at once; an arbitrary offset spreads the resets out. I left it at the default here, so every window in this post starts and ends on the minute.
 
 ## Example 1: three a minute
 
@@ -159,7 +195,7 @@ Three calls with `acme` and one with `globex`:
 
 ## Example 3: weighted calls
 
-`weightExpr` makes the cost of a call a number the request computes:
+`weightExpr` makes the cost of a call a number the request computes. It is a JSONata expression, and it has to resolve to a positive integer: that integer is the number of units the call is worth. If you do not set it, the weight is 1.
 
 ```yaml
 kind: RateLimitDef
@@ -207,7 +243,7 @@ I tried three bad values on fresh keys:
 | `0` | 500 |
 | `1.5` | 500 |
 
-The runtime did not fall back to a weight of 1.
+The runtime did not fall back to a weight of 1. A `weightExpr` that resolves to null, zero or a fraction is an error rather than a silent default - the fallback of 1 only applies when the field is absent from the definition.
 
 ## Example 4: a refund that does not work across operations
 
@@ -225,6 +261,7 @@ metadata:
     gatewayTypes:
       - nano
 spec:
+  target: ALL
   limits:
     - limitDef:
         name: refundable
@@ -246,7 +283,7 @@ The refund ran and returned `200`. The bucket stayed empty. A `replenish` in one
 
 ## Example 5: count but do not refuse
 
-`exceedAction` decides what an over-limit call does:
+`exceedAction` decides what an over-limit call does. Only `consume` and `check` can refuse, so this setting changes nothing for a `replenish` or an `update`:
 
 | Value | Over-limit result |
 |---|---|
@@ -324,11 +361,19 @@ Internal Server Error
 
 ## Summary
 
-- Pick `max` and the window first.
+- Pick `max` and the window first. `max: 0` means unlimited.
+- `target` decides who the action applies to; callers outside it are not counted, checked or refused.
+- `operation` is `consume`, `check`, `replenish` or `update`. Only the first two can refuse a call, so `exceedAction` only matters there.
 - `dynamicValue` gave `acme` and `globex` separate buckets.
+- `weightExpr` is JSONata and must resolve to a positive integer; the default of 1 only applies when the field is absent.
 - A missing weight header, `0` and `1.5` all returned `500`.
 - A `replenish` in one operation did not restore a `consume` in another.
 - With `exceedAction: continue` over-limit calls reached the backend. With `return500` the second call returned `500`.
+- `intervalOffset: -1` spreads window resets across a fleet. `alias` and `global` share one budget between APIs.
+
+## Further reading
+
+- Ricky Moorhouse on [telling your consumers how close they are to their limit](https://rickymoorhouse.uk/blog/2026/tell-your-consumers-how-close-they-are-to-their-rate-limit/) - why a limit that the caller cannot see is hard to live with, and what to put in the response instead.
 
 ## The code
 
