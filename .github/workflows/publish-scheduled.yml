@@ -5,7 +5,11 @@ name: Publish scheduled posts
 
 on:
   schedule:
-    - cron: "0 6 * * *"   # 06:00 UTC every day
+    # Off the top of the hour: GitHub delays/drops scheduled runs at busy
+    # times (start of every hour, peak season). The second run is a catch-up;
+    # the promoter is idempotent so a no-op run is harmless.
+    - cron: "23 6 * * *"   # 06:23 UTC daily
+    - cron: "41 11 * * *"  # 11:41 UTC catch-up
   workflow_dispatch:
 
 permissions:
