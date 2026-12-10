@@ -20,38 +20,6 @@ A card authorisation API has to decline anything that looks like fraud and appro
 * TOC
 {:toc}
 
-## Read this first
-
-I ran the live test script against the revision of this API that was published to the `sandbox` catalog of a lab cluster running API Connect 12.1. It passed 38 of 65 assertions and failed 27. Those 27 are not a verdict on this post's YAML, and I want to be exact about why.
-
-The published revision was not the source in the project folder. It was a debug build. It approved a card that fails the Luhn check:
-
-```
-POST /authorisations  {"card":{"pan":"4111111111111112",...}}   ->  200 APPROVED
-```
-
-and the `200` body carried the scaffolding that had been used to debug it:
-
-```json
-{"decision":"APPROVED","card":{},"upstream":{"cvvSeen":false,"dbg":[]}}
-```
-
-That revision had three `Set` policies writing variables where the guards, `Remove` and `Redact` belong, and a response that read the variables back with `$variable()`. The reads came back empty, so the debugging aid told its author nothing. The API still answered `200`, so a smoke test would have called it healthy.
-
-Two things to take from that:
-
-- Nothing in `apic lint`, `apic build` or the publish compares what is serving with what is in your folder. The live matrix is the only check that the code you are reading is the code that answers. When a live assertion fails in a way the source cannot explain, suspect the revision before the policy.
-- Don't leave a debug scaffold in a project. If you need to see an intermediate value, write it into a response field with `$header('request', ...)`, which is the path this series has proved, and delete it before you publish. The `$variable()` reads in that revision showed nothing.
-
-The source in the folder is correct (guards, `Remove` and `Redact` wired, no `dbg`), and it also has a second fix, in the retry section. I had no management session to republish, so the fixed revision has not been run. Everything below describes the fixed source. On a clean run I expect all 65 assertions to pass. I have not seen that.
-
-Offline, which does cover the fixed source:
-
-- `apic lint` passes.
-- The Lua script has 48 assertions. They pass under Lua 5.5 and LuaJIT.
-- The JSONata expressions pass a subset check, and the guard expressions have unit tests (42 assertions for this API).
-- `tests/bank-cardfraud.sh` passes a bash syntax check.
-
 ## What the API does
 
 One request carries a card, an amount, a channel and a merchant:

@@ -20,19 +20,6 @@ In open banking the account system knows nothing about consent. A third-party pr
 * TOC
 {:toc}
 
-## Read this first
-
-I published this API to the `sandbox` catalog of a lab cluster running API Connect 12.1 and ran the live test script against it. The result is 78 assertions passed, 0 failed, 1 skipped. The skip is the 11-second cache expiry wait, which needs `NANOGW_SLOW_TESTS=1`.
-
-The first live run passed 51 and failed 27. All 27 had one cause, in the test script and not the API. It is the bearer token rule in the section on forwarding the token.
-
-Offline, before the live run:
-
-- `apic lint` passes.
-- The Lua consent check has 15 assertions. They pass under Lua 5.5 and LuaJIT.
-- Every JSONata expression passes a subset check for what the gateway supports, and the guard expressions have unit tests (46 assertions for this API).
-- `tests/bank-openbanking.sh` passes a bash syntax check.
-
 ## The API
 
 | Operation | Purpose |

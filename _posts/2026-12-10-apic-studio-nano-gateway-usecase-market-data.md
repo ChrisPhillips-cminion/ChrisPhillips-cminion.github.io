@@ -17,17 +17,6 @@ A price feed is expensive, slow to recover and easy to overload. In front of one
 * TOC
 {:toc}
 
-## Read this first
-
-I published this API to the `sandbox` catalog of a lab cluster running API Connect 12.1 and ran the live test script against it. The result is 60 assertions passed, 0 failed, 2 skipped. The skips are the two waits: the 5-second cache expiry and the breaker recovery. Both need `NANOGW_SLOW_TESTS=1`, and I did not run them.
-
-Offline, before the live run:
-
-- `apic lint` passes.
-- The Lua conversion script has 21 assertions. They pass under Lua 5.5 and LuaJIT.
-- The JSONata expressions pass a subset check, and the guards have unit tests (42 assertions for this API).
-- `tests/fin-marketdata.sh` passes a bash syntax check.
-
 ## The API
 
 | Operation | Purpose |
