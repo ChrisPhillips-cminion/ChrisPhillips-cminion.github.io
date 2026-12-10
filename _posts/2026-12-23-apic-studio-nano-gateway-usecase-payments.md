@@ -20,19 +20,6 @@ A payment API has one rule that matters more than the rest: a client that retrie
 * TOC
 {:toc}
 
-## Read this first
-
-I published this API to the `sandbox` catalog of a lab cluster running API Connect 12.1 and ran the live test script against it. The result is 68 assertions passed, 0 failed.
-
-The first live run did not look like that. It passed 40 and failed 28. Every one of the 28 had the same cause, and it was the test script, not the API. It is in Step 6, because it will catch you too.
-
-Offline, before the live run:
-
-- `apic lint` passes on the project.
-- The Lua script has 27 assertions. They pass under Lua 5.5 and under LuaJIT, which follows the Lua 5.1 semantics the gateway uses.
-- Every JSONata expression passes a subset check for the features the gateway supports, and the ones in this project have unit tests (34 assertions for this API).
-- `tests/bank-payments.sh` passes a bash syntax check.
-
 ## The API
 
 Two operations:

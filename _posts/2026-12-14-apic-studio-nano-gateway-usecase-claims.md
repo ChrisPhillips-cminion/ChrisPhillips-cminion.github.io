@@ -20,19 +20,6 @@ When someone reports a claim and your assessor service is down, the worst answer
 * TOC
 {:toc}
 
-## Read this first
-
-I ran the live test script against a published revision of this API on the `sandbox` catalog of a lab cluster running API Connect 12.1. It passed 62 of 67 assertions and failed 5. The failure is the outage path, which is the point of the API: the assessor is down and the caller should get a `202`.
-
-The cause is in the source, and the source is now fixed. The published revision caught `InternalError` from the assessor call, and that is not the error a failing `Invoke` raises. The section on the 202 has the detail. I had no management session to publish the fix, so the fixed version has not been run. Until it is, treat the outage path as unproven.
-
-Offline, before the live run:
-
-- `apic lint` passes.
-- Both Lua scripts have 35 assertions between them. They pass under Lua 5.5 and LuaJIT. That includes the date window boundaries and the triage rules.
-- The JSONata expressions pass a subset check, and the guards have unit tests (38 assertions for this API).
-- `tests/ins-claims.sh` passes a bash syntax check.
-
 ## The API
 
 | Operation | Purpose |

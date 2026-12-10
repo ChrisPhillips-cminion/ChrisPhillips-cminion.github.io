@@ -20,19 +20,6 @@ An insurer's quote service has two kinds of rule. Appetite rules decide whether 
 * TOC
 {:toc}
 
-## Read this first
-
-I published this API to the `sandbox` catalog of a lab cluster running API Connect 12.1 and ran the live test script against it. The result is 83 assertions passed, 0 failed, 1 skipped. The skip is the 61-second cache expiry wait, which needs `NANOGW_SLOW_TESTS=1`.
-
-Offline, before the live run:
-
-- `apic lint` passes.
-- Both Lua scripts have 47 assertions between them, including the premiums in the pricing table below. They pass under Lua 5.5 and LuaJIT.
-- The JSONata expressions pass a subset check, and the guards have unit tests (57 assertions for this API).
-- `tests/ins-motorquotes.sh` passes a bash syntax check.
-
-The premiums in this post were first computed by running the Lua offline. The live gateway returned the same numbers.
-
 ## The API
 
 | Operation | Purpose |
