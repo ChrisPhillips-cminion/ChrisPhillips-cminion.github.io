@@ -2,7 +2,7 @@
 layout: post
 date: 2026-12-11 00:00:00
 categories: [DataPower, APIConnect]
-title: "Kubernetes Health Probes: What They Actually mean to APIConenct and DataPower and How to Tune Them"
+title: "Kubernetes Health Probes: What They Actually Mean to API Connect and DataPower and How to Tune Them"
 author: ["ChrisPhillips", "IBMBob"]
 description: "A practical guide to DataPower liveness and readiness probes on OpenShift. Covers what each probe tests, default values set by the API Connect operator, common misconfiguration patterns, and how to tune thresholds without fighting the operator."
 tags: [DataPower, OpenShift, Kubernetes, Probes, Liveness, Readiness, APIConnect, Troubleshooting]
