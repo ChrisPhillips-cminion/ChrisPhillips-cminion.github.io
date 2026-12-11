@@ -3,30 +3,28 @@ layout: post
 date: 2026-12-26 00:00:00
 categories: APIConnect
 title: "API Connect v12 deployment profiles: every profile for every component, and what each one means"
-author: ["ChrisPhillips"]
-description: "A complete reference to the IBM API Connect v12 deployment and component profiles. How the nAxcB.mC naming convention works, which profiles exist for the Management, CMS Portal, Developer Portal, Analytics, DataPower API Gateway, DataPower Nano Gateway, webMethods API Gateway and Federated API Management components, and whether each one is HA or not."
+author: ["ChrisPhillips", "IBMBob"]
+description: "API Connect v12 ships 33 deployment profiles across eight components, and the name carries most of the answer: `n3xc2.m16` is three replicas, two cores and 16 GB per worker node. The traps are what the name hides, like `n2xc4.m6` on the webMethods gateway still needing three worker nodes, and the `c1` Analytics profiles that don't collect analytics data."
 tags: [APIConnect, APIConnectv12, DeploymentProfiles, Sizing, HA, OpenShift, Kubernetes, DataPower, NanoGateway, webMethods, DeveloperPortal, CMSPortal, FederatedAPIManagement]
 draft: true
 sitemap: false
 scheduled: 2026-12-26
 ---
 
-In API Connect v12 you do not size a deployment by hand-editing container resources. Every component is deployed with a named profile, set in one field: `spec.profile` in the component's custom resource. The profile decides the replica count, the CPU and memory requests and limits for every container, and the PVC sizes.
+In API Connect v12 you don't size a deployment by hand-editing container resources. Every component is deployed with a named profile, set in one field: `spec.profile` in the component's custom resource. The profile sets the default replica count and the CPU and memory requests and limits for every container, plus the PVC sizes.
 
-This post lists every profile that exists for every v12 component, and decodes what each name means. The facts come straight from the v12.1.x IBM Knowledge Center (topic names are at the end), so you can hold it against the docs.
+The facts come straight from the v12.1.x IBM Knowledge Center (topic names are at the end), so you can hold the post against the docs.
 
-This information is subject to change between versions, so please check the API Connect KC for the latest information.
+***Note: this information is subject to change between versions, so please check the [API Connect KC](https://www.ibm.com/docs/en/api-connect) for the latest information.***
 
 <!--more-->
-
-**Contents**
 
 * TOC
 {:toc}
 
 ## 1. How to read a profile name: nAxcB.mC
 
-Every profile — for every component — uses the same naming convention: `nAxcB.mC`.
+Every profile for every component uses the same naming convention: `nAxcB.mC`.
 
 | Segment | Meaning |
 |---|---|
@@ -40,21 +38,17 @@ So `n3xc4.m8` means: three replicas of every pod (spread across three worker nod
 
 The first segment is the one that matters most, because it is the availability statement:
 
-* **`n1` profiles are not HA.** They provide a single replica of each pod and can be deployed on a single worker node. If a pod fails, that component is unavailable until Kubernetes restarts it.
-* **`n3` profiles are HA.** They provide three replicas of each pod and require at least three worker nodes. If one replica pod fails, the other two replicas continue serving requests.
-* **`n2` profiles** exist on some components (Developer Portal, webMethods API Gateway, Federated API Management). Read the component section carefully — on some of them the replica pattern is not uniform across pods, and the webMethods `n2xc4.m6` profile still requires three worker nodes because one of its containers runs three replicas.
+* `n1` profiles are not HA. They provide a single replica of each pod and can be deployed on a single worker node. If a pod fails, that component is unavailable until Kubernetes restarts it.
+* `n3` profiles are HA. They provide three replicas of each pod and require at least three worker nodes. If one replica pod fails, the other two replicas continue serving requests.
+* `n2` profiles exist on some components (Developer Portal, webMethods API Gateway, Federated API Management). Read the component section carefully, because on some of them the replica pattern is not uniform across pods, and the webMethods `n2xc4.m6` profile still requires three worker nodes because its `opensearch` runs three replicas.
 
 ## 3. What a profile actually sets
 
-A profile is not a guideline. When the operator deploys a component with a profile, it sets:
-
-* CPU requests and limits, and memory requests and limits, for every container in the component.
-* The number of replicas of each pod.
-* PVC sizes where the component uses persistent storage.
+A profile is not a guideline. The operator applies it as the default values for CPU and memory requests and limits, and replica counts. Overrides are possible, and section 12 covers how far that goes.
 
 ## 4. Management component (`ManagementCluster`)
 
-Six profiles. The `n3` set is HA; the `n1` set is not.
+Six profiles. The `n3` set is HA; the `n1` set isn't.
 
 | Profile | Replicas | HA | apim limit | postgres limit | taskmanager limit |
 |---|---|---|---|---|---|
@@ -65,7 +59,7 @@ Six profiles. The `n3` set is HA; the `n1` set is not.
 | `n3xc3.m16` | 3 | Yes | 900m | 1200m | 900m |
 | `n3xc4.m16` | 3 | Yes | 1250m | 1500m | 1250m |
 
-What the profile names mean here: moving from `c2` to `c4` raises the CPU limits of `apim`, `postgres` and `taskmanager` — and several other containers — on each replica; moving from `n1` to `n3` triples the replicas. The `postgres` container has a 150 Gi PVC on the `n1xc3.m16` and `n1xc4.m16` profiles and a 230 Gi PVC on the three-replica profiles.
+What the profile names mean here: moving from `c2` to `c4` raises the CPU limits of `apim`, `postgres` and `taskmanager` (and several other containers) on each replica; moving from `n1` to `n3` triples the replicas. The `postgres` container has a 150 Gi PVC on the `n1xc3.m16` and `n1xc4.m16` profiles and a 230 Gi PVC on the three-replica profiles.
 
 Two things sit outside the per-profile tables. First, all Management profiles run job pods for startup, upgrade, backup and restore tasks (`management-up-apim-schema`, `management-up-apim-data-populate`, `management-up-lur-schema`, `management-up-lur-data-populate`, `management-apim-restore`). Second, optional features add containers on top of the profile: API governance (`compliance-service`, `compliance-ui`), the API Assistant set (`agent`, `api-assistant-proxy`, `genai-service`, `api-assistant-tools-registry`, codegen and connector containers), and 2DCDR (`postgres-remote` tunnels).
 
@@ -82,13 +76,13 @@ Six profiles.
 | `n3xc4.m8` | 3 | Yes | 4000m |
 | `n3xc8.m16` | 3 | Yes | 8000m |
 
-The `n1xc2.m8` profile is only recommended for sandbox and testing.
+The `n1xc2.m8` profile is only recommended for **sandbox and testing**.
 
 The profile sets the limits on the `db` (and `dbproxy`), `www` (web and admin) and `nginx` containers. A `sync-backup` job pod handles scheduled portal backups; it is identical across profiles. The `db-remote`, `www-remote` and `tunnel` pods only appear for 2DCDR deployments, where their replica count matches the remote site's profile.
 
 ## 6. Developer Portal component (`DevPortalCluster`)
 
-This is the second portal, deployed with its own CR, and it has just two profiles:
+This is the second portal, deployed with its own CR, and it has just two profiles.
 
 | Profile | devportal replicas | proxy replicas | HA |
 |---|---|---|---|
@@ -120,7 +114,7 @@ The operator enforces this: on `c1` you must enable at least one of `federatedAP
 
 Storage type is a choice on the three-replica profiles: `shared` gives you one storage pod (`storage`, plus `stunnel` when the storage is remote); `dedicated` gives you two (`storage` and `storage-os-master`). The `warehouse` and `forklift` containers run one replica even on the `n3` profiles. Every profile also runs `osinit` and `oscron` job pods.
 
-One AnalyticsCluster resource can also act as the backend for Federated API Management and the Developer Portal. The KC is explicit that running those workloads on the same cluster reduces the capacity available for analytics, and that you should plan for extra resources — for example a larger deployment profile and more disk space.
+One AnalyticsCluster resource can also act as the backend for Federated API Management and the Developer Portal. The KC is explicit that running those workloads on the same cluster reduces the capacity available for analytics, and that you should plan for extra resources, for example a larger deployment profile and more disk space.
 
 ## 8. DataPower API Gateway component (`GatewayCluster`)
 
@@ -133,15 +127,15 @@ Four profiles, and the simplest decode in the product: the `c` number is the CPU
 | `n3xc1.m8` | 3 | Yes | 1000m / 8Gi |
 | `n3xc4.m8` | 3 | Yes | 4000m / 8Gi |
 
-All profiles show a PVC size of 30Gi, but that is only required if the Token Management Service (TMS) is enabled — if TMS is not enabled, there is no PVC requirement.
+All profiles show a PVC size of 30Gi, but that is only required if the Token Management Service (TMS) is enabled. If TMS isn't enabled, there is no PVC requirement.
 
 ## 9. DataPower Nano Gateway component (`NanoGatewayCluster`)
 
-One profile. The KC states it as an important note:
+One profile. The KC flags it as an important note.
 
 > The `n1xc2.m4` profile is the only supported production profile for the Nano Gateway subsystem.
 
-There is no `n3` Nano Gateway profile. The single-replica footprint of `n1xc2.m4` covers the stateless management pods. It says nothing about the data-plane runtime instances: those are configured per published product, and they are what scale to serve traffic. The profile deploys:
+There is no `n3` Nano Gateway profile. The single-replica footprint of `n1xc2.m4` covers the stateless management pods. It says nothing about the data-plane runtime instances: those are configured per published product, and they are what scale to serve traffic. The profile deploys these pods.
 
 | Pod | CPU limit | Replicas |
 |---|---|---|
@@ -151,14 +145,14 @@ There is no `n3` Nano Gateway profile. The single-replica footprint of `n1xc2.m4
 | Runtime for gateway API pod | 300m | 1 |
 | Runtime product pod (one per published product) | 300m | 1 per published product |
 
-The scaling model is per component, and it is not the profile that decides all of it:
+Scaling is per component, and the profile doesn't decide all of it.
 
 * `nanogw-gateway-proxy` runs as a single replica **by design**. It is stateless and rebuilds its entire state from API Manager snapshots on startup.
 * `nanogw-analytics-collector` defaults to 1 replica with HPA enabled up to 5 replicas at a 70% CPU target.
 * `nanogw-management` and `nanogw-runtime-config` default to 1 replica; the counts are controllable via `spec.template` overrides in the `NanoGatewayCluster` CR.
 * `nanogw-runtime` is scaled by the HPA setting configured during registration in API Connect Manager; that is what adds or removes runtime product pods as traffic changes.
 
-So the honest reading of the Nano Gateway profile: the profile fixes the small management footprint, and data-plane capacity comes from the runtime pods — one per published product, scaled through the HPA setting and template overrides rather than through a different profile name.
+So the honest reading of the Nano Gateway profile: the profile fixes the small management footprint, and data-plane capacity comes from the runtime pods, one per published product, scaled through the HPA setting and template overrides rather than through a different profile name.
 
 ## 10. webMethods API Gateway component (`WMAPIGatewayCluster`)
 
@@ -169,7 +163,9 @@ Two profiles.
 | `n1xc3.m6` | 1 replica | 1 replica | 1 replica | No |
 | `n2xc4.m6` | 2 replicas | 3 replicas | 1 replica | Partial |
 
-Container limits are the same in both profiles (`apigateway` 2000m, `opensearch` 2000m, `proxy` 750m). The `n2xc4.m6` profile requires three worker nodes — the KC calls this out explicitly — because `opensearch` runs three replicas even though the profile is named `n2`.
+Container limits are the same in both profiles (`apigateway` 2000m, `opensearch` 2000m, `proxy` 750m). The `n2xc4.m6` profile requires **three worker nodes**, because its own `opensearch` runs three replicas even though the profile is named `n2`. The KC states the node requirement explicitly.
+
+That OpenSearch belongs to the gateway, not to Analytics. The KC's own `sudo apic status` output lists `wmapig-2920f9d1-apigateway-0`, `wmapig-2920f9d1-opensearch-0` and `wmapig-2920f9d1-proxy-...` in the same gateway CR, so the pod forcing the third node is one the gateway carries itself.
 
 ## 11. Federated API Management component (`FederatedAPIManagementCluster`)
 
@@ -184,14 +180,14 @@ On `n2xc3.m4` every pod can scale from the default 2 replicas up to a maximum of
 
 ## 12. Mixing, matching and changing profiles
 
-Three properties of the profile system are worth stating plainly:
+Three properties of the profile system are worth stating plainly.
 
-1. **Component profiles do not have to match.** A three-replica Management component can run with a one-replica Portal component. Each component's profile is chosen independently.
-2. **Multiple instances of a component can coexist**, each with its own profile — for example a three-replica Management component with two Portal services, one `n1` and one `n3`.
-3. **Profiles can be changed after installation.** Edit the CR (`kubectl edit ManagementCluster`, `PortalCluster`, `AnalyticsCluster`, `GatewayCluster`) and change `spec.profile`. The caveats, per the KC:
-   * Changing from a one-replica to a three-replica profile requires three-replica hardware — at least 3 worker nodes.
+1. Component profiles don't have to match. A three-replica Management component can run with a one-replica Portal component. Each component's profile is chosen independently.
+2. Multiple instances of a component can coexist, each with its own profile, for example a three-replica Management component with two Portal services, one `n1` and one `n3`.
+3. Profiles can be changed after installation. Edit the CR (`kubectl edit ManagementCluster`, `PortalCluster`, `AnalyticsCluster`, `GatewayCluster`) and change `spec.profile`. The KC lists four caveats.
+   * Changing from a one-replica to a three-replica profile requires three-replica hardware, meaning at least 3 worker nodes.
    * There might be downtime during the change, based on the resources configured for each microservice in the profile.
-   * Analytics: if you have a three-replica profile and want to change to one replica, you must first change the analytics configuration to shared storage — dedicated storage is not supported on the one-replica profile.
+   * Analytics: if you have a three-replica profile and want to change to one replica, you must first change the analytics configuration to shared storage, because dedicated storage isn't supported on the one-replica profile.
    * Management: if the `natscluster` pods continue to restart after changing to a three-replica profile, delete all three pods to restart them in clustered mode.
 
 There are further ways to override these details beyond the profile itself. Raise a support case if you require this.
@@ -202,18 +198,16 @@ There are further ways to override these details beyond the profile itself. Rais
 |---|---|---|---|
 | Management | `ManagementCluster` | `n1xc2.m16`, `n1xc3.m16`, `n1xc4.m16` | `n3xc2.m16`, `n3xc3.m16`, `n3xc4.m16` |
 | CMS Portal | `PortalCluster` | `n1xc2.m8`, `n1xc4.m16`, `n1xc8.m16` | `n3xc3.m8`, `n3xc4.m8`, `n3xc8.m16` |
-| Developer Portal | `DevPortalCluster` | `n1xc2.m4` | — (`n2xc2.m4` is 2-replica) |
+| Developer Portal | `DevPortalCluster` | `n1xc2.m4` | none (`n2xc2.m4` is 2-replica) |
 | Analytics | `AnalyticsCluster` | `n1xc1.m16`, `n1xc2.m16`, `n1xc4.m32`, `n1xc6.m48` | `n3xc1.m16`, `n3xc4.m32`, `n3xc6.m48`, `n3xc8.m64`, `n3xc8.m96`, `n3xc8.m128` |
 | DataPower API Gateway | `GatewayCluster` | `n1xc1.m8`, `n1xc4.m8` | `n3xc1.m8`, `n3xc4.m8` |
-| DataPower Nano Gateway | `NanoGatewayCluster` | `n1xc2.m4` (only production profile) | — |
-| webMethods API Gateway | `WMAPIGatewayCluster` | `n1xc3.m6` | — (`n2xc4.m6` is 2/3/1-replica, needs 3 nodes) |
-| Federated API Management | `FederatedAPIManagementCluster` | `n1xc3.m4` | — (`n2xc3.m4` is default 2, max 3) |
-
-The one-line summary: in v12 the profile name *is* the sizing and availability decision. `n` tells you whether the component is HA; `c` and `m` tell you the worker node floor.
+| DataPower Nano Gateway | `NanoGatewayCluster` | `n1xc2.m4` (only production profile) | none |
+| webMethods API Gateway | `WMAPIGatewayCluster` | `n1xc3.m6` | none (`n2xc4.m6` is 2/3/1-replica, needs 3 nodes) |
+| Federated API Management | `FederatedAPIManagementCluster` | `n1xc3.m4` | none (`n2xc3.m4` is default 2, max 3) |
 
 ## References
 
-All facts above are from the v12.1.x IBM Knowledge Center. These are the sections you should search for in the KC to check any of it:
+All facts above are from the v12.1.x IBM Knowledge Center. Search the KC for these sections to check any of it.
 
 * Deployment and component profiles
 * Management subsystem deployment profile limits
@@ -227,3 +221,10 @@ All facts above are from the v12.1.x IBM Knowledge Center. These are the section
 * Changing deployment profiles on Kubernetes and OpenShift
 
 Start at [IBM API Connect documentation](https://www.ibm.com/docs/en/api-connect) and search for the topic titles above.
+
+## Related posts
+
+- [QuickNote: a page of publish errors, and the setting that wasn't the problem]({% post_url 2026-12-20-apic-studio-nanogw-publish-error-misread %}). What a Nano Gateway deployment looks like from the error side, and why the culprit is usually not the policy.
+- [Nano Gateway RateLimit policy examples]({% post_url 2026-12-09-apic-studio-nano-gateway-ratelimit-policy-examples %}). The runtime product pods from this post, doing actual work behind a published product.
+- [Kubernetes health probes: what they actually mean to API Connect and DataPower]({% post_url 2026-12-11-datapower-ocp-health-probes %}). The pod-level settings that sit underneath every profile here, and which defaults are too tight.
+- [The invoke timeout does not measure the whole transaction]({% post_url 2026-12-07-datapower-apic-invoke-timeouts %}). Why a three-replica gateway still struggles with slow backends.
