@@ -93,7 +93,7 @@ Container limits are `devportal` 2000m and `proxy` 750m. Note the meaning of `n2
 
 ## 7. Analytics component (`AnalyticsCluster`)
 
-Ten profiles, and the list is where the meaning lives. The `c1` profiles are a different kind of Analytics deployment, not a smaller analytics one:
+Ten profiles. The `c1` pair is a different kind of Analytics deployment, not a smaller analytics one:
 
 > The `c1` profiles (`n1xc1.m16` and `n3xc1.m16`) do not support analytics data collection. Do not enable `analyticsMode` when you use `c1` profiles. These profiles are designed for Developer Portal, Federated API Management, and API Agent mode without analytics ingestion.
 
@@ -118,7 +118,7 @@ One AnalyticsCluster resource can also act as the backend for Federated API Mana
 
 ## 8. DataPower API Gateway component (`GatewayCluster`)
 
-Four profiles, and the simplest decode in the product: the `c` number is the CPU limit of the `datapower` container, and memory is 8 Gi on all of them.
+Four profiles. The `c` number is the CPU limit of the `datapower` container, and memory is 8 Gi on all of them.
 
 | Profile | Replicas | HA | datapower limit |
 |---|---|---|---|
@@ -152,7 +152,7 @@ Scaling is per component, and the profile doesn't decide all of it.
 * `nanogw-management` and `nanogw-runtime-config` default to 1 replica; the counts are controllable via `spec.template` overrides in the `NanoGatewayCluster` CR.
 * `nanogw-runtime` is scaled by the HPA setting configured during registration in API Connect Manager; that is what adds or removes runtime product pods as traffic changes.
 
-So the honest reading of the Nano Gateway profile: the profile fixes the small management footprint, and data-plane capacity comes from the runtime pods, one per published product, scaled through the HPA setting and template overrides rather than through a different profile name.
+The Nano Gateway profile fixes the small management footprint. Data-plane capacity comes from the runtime pods, one per published product, scaled through the HPA setting and template overrides rather than through a different profile name.
 
 ## 10. webMethods API Gateway component (`WMAPIGatewayCluster`)
 
@@ -179,8 +179,6 @@ Two profiles, five pods each: `ingw` (mtls-gw), `ingress`, `asset-catalog`, `met
 On `n2xc3.m4` every pod can scale from the default 2 replicas up to a maximum of 3.
 
 ## 12. Mixing, matching and changing profiles
-
-Three properties of the profile system are worth stating plainly.
 
 1. Component profiles don't have to match. A three-replica Management component can run with a one-replica Portal component. Each component's profile is chosen independently.
 2. Multiple instances of a component can coexist, each with its own profile, for example a three-replica Management component with two Portal services, one `n1` and one `n3`.
