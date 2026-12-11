@@ -17,7 +17,7 @@ When someone reports a claim and your assessor service is down, the worst answer
 * TOC
 {:toc}
 
-## The API
+## 1. The API
 
 | Operation | Purpose |
 |---|---|
@@ -40,7 +40,7 @@ The `POST` flow:
 - assessor-try              # Retry in Try, with a 202 fallback
 ```
 
-## Date window and triage in Lua
+## 2. Date window and triage in Lua
 
 The claim must be reported within 30 days of the incident, and not before it happened. JSONata has no clock, so the date arithmetic is Lua. The script works in whole days:
 
@@ -81,7 +81,7 @@ Plain text matching on `injur` and `hospital` is crude. It would flag "no injuri
 
 The script writes `X-Incident-Status`, `X-Incident-Days`, `X-Triage` and `X-Injury`, always with `set`. A caller who sends `X-Triage: fast-track` with a 20,000 loss has it overwritten, and the test checks that.
 
-## A claim reference from the transaction ID
+## 3. A claim reference from the transaction ID
 
 ```yaml
 kind: Set
@@ -105,7 +105,7 @@ spec:
 
 `$gtid()` is the gateway's transaction ID, as the JSONata post showed. Putting it on the request as a header means every later policy and the `202` fallback use the same reference. A claim reference should come from the claims system in real life. This one is for demonstration.
 
-## Duplicate detection with CountLimit
+## 4. Duplicate detection with CountLimit
 
 One claim per policy, incident date and type:
 
@@ -160,7 +160,7 @@ The test covers five cases:
 
 The `429` status is a bad fit for a duplicate. `409` is better. I did not look for a way to change what `CountLimit` answers. A custom answer would probably need a `Throw` behind an `If`, and a separate way to read the count.
 
-## Remove the personal data
+## 5. Remove the personal data
 
 The assessor does not need the claimant's national ID or date of birth to assign a queue:
 
@@ -187,7 +187,7 @@ spec:
 
 The echo service returns what it received, so the receipt can report `receivedNationalId` and `receivedDateOfBirth`. The test expects `false` for both. `Remove` deletes the members, as the shape post showed.
 
-## Route by claim type
+## 6. Route by claim type
 
 A `Switch` on `incident.type` sets a variable:
 
@@ -224,7 +224,7 @@ urlType: jsonata
 
 The `Switch` has no `otherwise`. The OpenAPI document restricts `incident.type` to the three values, so validation has already rejected anything else. If you add a type to the document and forget the switch, `queue` is empty. I would add an `otherwise` that throws.
 
-## A 202 when the assessor is down
+## 7. A 202 when the assessor is down
 
 `Try` wraps `Retry`, as in the card authorisation post. One retry after 200 ms. If that fails, the catch runs a Lua script that builds the response itself.
 
@@ -301,11 +301,11 @@ The Lua post verified that Lua can set `resp.status` to a `4xx` and return. A `2
 
 The test hook is a header, `X-Test-Assessor: down`, that routes the call to `/fail`. It is a test aid and must not stay. The test checks the `202`, `QUEUED`, a triage of `fast-track` and that filing the claim again returns `429`.
 
-## Lookup
+## 8. Lookup
 
 `GET /claims/{claimId}` has an `SQLInjectionFilter` on the URI, a guard that the ID starts with `CLM-`, and a call to the claims system. It follows the pattern in the payments post. An ID without the prefix returns `400`.
 
-## Running the tests
+## 9. Running the tests
 
 ```bash
 export NANOGW_CLIENT_ID=<client-id>

@@ -22,7 +22,7 @@ The companion posts cover the switch policy, for choosing between several cases,
 * TOC
 {:toc}
 
-## The test project
+## 1. The test project
 
 One API Studio project, one API called `nano-flow`, one operation per policy. There is no backend. A `set` policy builds each response.
 
@@ -48,7 +48,7 @@ Which policy for which job:
 | Try a second option | `Or` | The first option that succeeds |
 | Reject an attacker | `Block` | `403`, no backend call |
 
-## Example 1: If
+## 2. Example 1: If
 
 `If` has a JSONata `condition` and an `execute` list that runs when it is true. There is no else. For two branches use `switch`.
 
@@ -138,7 +138,7 @@ HTTP/2 200
 
 The condition was false, so the block did not run and `guarded` is `false`. Nothing failed. The `set` after the `If` ran regardless, which is why the static text `assemblies` is still there and is now wrong. A skipped `If` raises no error and anything after it still runs.
 
-## Example 2: Throw
+## 3. Example 2: Throw
 
 `Throw` ends the assembly with an error you define. `CustomError` takes a status and a message. The message becomes the response body.
 
@@ -203,7 +203,7 @@ HTTP/2 200
 
 `messageType: plain` sent the string as the body, not JSON. This is what `Throw` gives you that `$error` does not. `$error` always returned a plain `500` in the JSONata post.
 
-## Example 3: Return
+## 4. Example 3: Return
 
 `Return` ends the assembly with a success at the point it runs. Anything after it is skipped, including the policy that would have produced the normal response.
 
@@ -281,7 +281,7 @@ With `skip=true` the first `set` wrote its body, `Return` stopped the assembly a
 
 `level: 2` was used here, with the `Return` sitting inside an `If` inside the operation switch case, and it ended the whole request.
 
-## Example 4: Try, catch and finally
+## 5. Example 4: Try, catch and finally
 
 `Try` runs `execute`. If a policy in it fails, the matching `catch` block runs. `finally` runs either way.
 
@@ -364,7 +364,7 @@ The caller got `200`, not the `503`. `errors` lists the error types to handle.
 
 I used the `finally` block for bookkeeping only.
 
-## Example 5: Or
+## 6. Example 5: Or
 
 `Or` runs its options in order and keeps the first one that does not fail. Each option is a list of policies, so an option can be a small assembly.
 
@@ -417,7 +417,7 @@ The `source` and `attempts` values are written by the second `set`. `Or` does no
 
 Use `Or` to choose between equivalent sources, like two backends. If you need to handle the failure itself, use `Try`.
 
-## Example 6: Block
+## 7. Example 6: Block
 
 `Block` filters out attackers.
 

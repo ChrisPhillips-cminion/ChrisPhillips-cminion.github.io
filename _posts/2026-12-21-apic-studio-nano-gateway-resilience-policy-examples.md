@@ -22,7 +22,7 @@ The companion post on control flow covers `Or` and `Try`, which handle a failure
 * TOC
 {:toc}
 
-## The test project
+## 1. The test project
 
 One API Studio project, one API called `nano-resilience`, one operation per example. The backend is two small pods, `echo` and `echo2`. Each answers `{"instance": "<pod>"}` on `/instance`. `/fail` always returns `500`. `/flaky` returns `500` on the first call for a given `key`, then `200`.
 
@@ -37,7 +37,7 @@ curl -s \
   "https://<product>-<catalog>-<org>.nanogw.<ingress-domain>/1.0.0/nano-resilience/lb/round-robin"
 ```
 
-## Example 1: round robin
+## 2. Example 1: round robin
 
 `LoadBalancer` is an `invoke` with a pool instead of a URL. Each endpoint is a full invoke target, plus its own `suspendTimeout`:
 
@@ -87,7 +87,7 @@ Four calls in a row:
 
 The calls alternate. The first one landed on `echo-2`. One call cannot tell a load balancer from an invoke, so I ran four.
 
-## Example 2: weighted random
+## 3. Example 2: weighted random
 
 `weightedRandomHttp` is the same pool with a `weight` on each endpoint and a random choice:
 
@@ -137,7 +137,7 @@ Twenty calls:
 
 Both members were used and the heavier one took 16 of the 20 calls.
 
-## Example 3: retry hides a transient failure
+## 4. Example 3: retry hides a transient failure
 
 `Retry` runs its `execute` block. If it raises one of the `retryOn` errors, `Retry` waits `delay` milliseconds and tries again, up to `maxRetries` times:
 
@@ -204,7 +204,7 @@ content-type: application/json
 
 `retryOn` takes an error type, not a status code. An invoke with `statusException` for `500` raises `CustomError`, so that is the type to list. `InternalError` would not match it.
 
-## Example 4: retry gives up
+## 5. Example 4: retry gives up
 
 The same policy against a backend that always fails:
 
@@ -237,7 +237,7 @@ Internal Server Error
 
 This took about 1.2 seconds. The caller got a `500` with the body `Internal Server Error`.
 
-## Example 5: circuit breaker
+## 6. Example 5: circuit breaker
 
 `EnforceCircuitBreaker` counts failures of its `execute` block. When the count crosses a threshold inside a window, it stops running that block and runs `fallbackExecute` instead:
 

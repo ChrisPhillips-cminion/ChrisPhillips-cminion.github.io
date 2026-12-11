@@ -14,7 +14,7 @@ OpenAPI 3.1 support is useful if you want newer JSON Schema behaviour and want t
 
 <!--more-->
 
-## Table of Contents
+## 1. Table of Contents
 
 1. [OpenAPI 3.1 — What Changed from 3.0?](#openapi-31--what-changed-from-30)
 2. [OpenAPI 3.1 Support in API Connect v12](#openapi-31-support-in-api-connect-v12)
@@ -24,7 +24,7 @@ OpenAPI 3.1 support is useful if you want newer JSON Schema behaviour and want t
 6. [Limitations and Caveats](#limitations-and-caveats)
 7. [Migration from OpenAPI 3.0 to 3.1](#migration-from-openapi-30-to-31)
 
-## OpenAPI 3.1 — What Changed from 3.0?
+## 2. OpenAPI 3.1 — What Changed from 3.0?
 
 The most significant changes in OpenAPI 3.1 relative to 3.0 are:
 
@@ -75,7 +75,7 @@ The `format: binary` for `type: string` has different semantics in 3.1 — it's 
 
 `http` security schemes now support the `BearerToken` format explicitly, and OAuth 2.0 flows are more precisely defined.
 
-## OpenAPI 3.1 Support in API Connect v12
+## 3. OpenAPI 3.1 Support in API Connect v12
 
 API Connect v12.1.1 supports OpenAPI 3.1 throughout:
 
@@ -85,7 +85,7 @@ API Connect v12.1.1 supports OpenAPI 3.1 throughout:
 - **Gateway**: The DataPower and API Gateways process OpenAPI 3.1 requests the same as 3.0 — the schema differences don't affect runtime processing
 - **Analytics**: All analytics features work with OpenAPI 3.1 APIs
 
-## Creating OpenAPI 3.1 APIs in the Developer Portal
+## 4. Creating OpenAPI 3.1 APIs in the Developer Portal
 
 ### Using the API Designer
 
@@ -217,7 +217,7 @@ security:
   - BearerAuth: []
 ```
 
-## Publishing OpenAPI 3.1 APIs
+## 5. Publishing OpenAPI 3.1 APIs
 
 Publishing an OpenAPI 3.1 API works the same as 3.0:
 
@@ -235,7 +235,7 @@ API Connect validates your OpenAPI 3.1 definition on publish. If there are struc
 apic api:validate ./my-api.yaml
 ```
 
-## Developer Portal Rendering of OpenAPI 3.1
+## 6. Developer Portal Rendering of OpenAPI 3.1
 
 The Developer Portal renders OpenAPI 3.1 documentation with an interactive interface identical to 3.0 from the developer's perspective — they see the interactive documentation, can try out endpoints (if enabled), and download the OpenAPI definition.
 
@@ -258,7 +258,7 @@ components:
         - FR
 ```
 
-## Limitations and Caveats
+## 7. Limitations and Caveats
 
 ### 1. API Connect-Specific Extensions Still Use 3.0 Patterns
 
@@ -276,7 +276,7 @@ Some API testing tools (e.g., Postman, some older versions) may not fully parse 
 
 In 3.0, `type` was required on all schema objects. In 3.1, it's still good practice to include it, but schemas without `type` now have different semantics (they act as "any type" matchers). Be explicit with `type` to avoid surprises.
 
-## Migration from OpenAPI 3.0 to 3.1
+## 8. Migration from OpenAPI 3.0 to 3.1
 
 If you have existing OpenAPI 3.0 APIs and want to migrate to 3.1:
 

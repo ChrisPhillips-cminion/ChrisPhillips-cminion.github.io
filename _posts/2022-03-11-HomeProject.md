@@ -26,7 +26,7 @@ The dashboard is powered by smashing, a ruby based dash boarding app. [https://s
 
 Running in OCP I have CP4I CD Stream deployed with IBM Event Streams as a cluster scope deployment. I will be using the same IBM Event Streams for future projects.
 
-## VMWare and Physical Topology
+## 1. VMWare and Physical Topology
 <!-- <div class="mermaid">
 GraphDiagram
     Monitor
@@ -53,7 +53,7 @@ GraphDiagram
     ClassCharts
  </div> -->
 
-## OCP Topology
+## 2. OCP Topology
 each box represents a namespace in OCP
 <div class="mermaid">
 GraphDiagram

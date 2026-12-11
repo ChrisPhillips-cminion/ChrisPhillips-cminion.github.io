@@ -14,7 +14,7 @@ IBM API Connect now has an MCP (Model Context Protocol) server that enables AI a
 
 <!--more-->
 
-## What is the API Connect MCP Server?
+## 1. What is the API Connect MCP Server?
 
 The [API Connect MCP Server](https://github.com/ibm-apiconnect/apic-mcp-server) is an implementation of Anthropic's Model Context Protocol that provides AI assistants (like Claude) with direct access to your API Connect Provider Organization. Through this server, AI can:
 
@@ -28,7 +28,7 @@ The [API Connect MCP Server](https://github.com/ibm-apiconnect/apic-mcp-server) 
 
 ---
 
-## Why MCP for API Connect?
+## 2. Why MCP for API Connect?
 
 Traditional API management requires navigating through multiple UI screens, running CLI commands, or writing custom scripts to gather information. The MCP server changes this by:
 
@@ -39,7 +39,7 @@ Traditional API management requires navigating through multiple UI screens, runn
 
 ---
 
-## Architecture Overview
+## 3. Architecture Overview
 
 The MCP server acts as a bridge between AI assistants and the API Connect REST API:
 
@@ -56,7 +56,7 @@ The MCP server acts as a bridge between AI assistants and the API Connect REST A
 
 ---
 
-## Installation and Setup
+## 4. Installation and Setup
 
 ### Prerequisites
 
@@ -103,7 +103,7 @@ After configuration, restart your AI assistant to load the MCP server.
 
 ---
 
-## Available Tools and Capabilities
+## 5. Available Tools and Capabilities
 
 The MCP server provides 15 specialized tools for interacting with API Connect:
 
@@ -329,7 +329,7 @@ This tool is particularly useful for:
 
 ---
 
-## Real-World Use Cases
+## 6. Real-World Use Cases
 
 ### 1. Rapid Troubleshooting
 
@@ -416,7 +416,7 @@ Payment API had 3 outage incidents totaling 56 minutes."
 
 ---
 
-## Security Considerations
+## 7. Security Considerations
 
 ### Authentication
 
@@ -458,7 +458,7 @@ All MCP server actions are logged in API Connect audit logs for compliance and s
 
 ---
 
-## Performance Considerations
+## 8. Performance Considerations
 
 ### Response Times
 
@@ -499,7 +499,7 @@ For static data (API definitions, product info), cache results locally to reduce
 
 ---
 
-## Limitations and Known Issues
+## 9. Limitations and Known Issues
 
 As a preview release, be aware of these limitations:
 
@@ -527,7 +527,7 @@ Future enhancements planned:
 
 ---
 
-## Troubleshooting
+## 10. Troubleshooting
 
 ### Common Issues
 
@@ -582,7 +582,7 @@ Error: 429 Too Many Requests
 
 ---
 
-## Getting Started: Example Workflow
+## 11. Getting Started: Example Workflow
 
 Here's a complete workflow to get started:
 
@@ -630,7 +630,7 @@ AI: [Queries analytics and ranks APIs by call volume]
 
 ---
 
-## Best Practices for AI-Assisted API Management
+## 12. Best Practices for AI-Assisted API Management
 
 ### 1. Start with Exploration
 
@@ -677,7 +677,7 @@ Ask the AI to format data for clarity:
 
 ---
 
-## Integration with Existing Workflows
+## 13. Integration with Existing Workflows
 
 ### CI/CD Integration
 
@@ -709,7 +709,7 @@ AI: [Creates comprehensive documentation with examples]
 
 ---
 
-## Comparison with Traditional Tools
+## 14. Comparison with Traditional Tools
 
 | Task | Traditional Approach | With MCP Server |
 |------|---------------------|-----------------|
@@ -723,7 +723,7 @@ AI: [Creates comprehensive documentation with examples]
 
 ---
 
-## Community and Support
+## 15. Community and Support
 
 ### Resources
 
@@ -748,7 +748,7 @@ This is an open-source project. Contributions are welcome:
 
 ---
 
-## Conclusion
+## 16. Conclusion
 
 The API Connect MCP Server represents a significant step forward in API management automation. By enabling AI assistants to interact directly with your API Connect environment, it transforms how you:
 
@@ -776,7 +776,7 @@ The future of API management is conversational, intelligent, and automated. The 
 
 ---
 
-## Additional Resources
+## 17. Additional Resources
 
 - [Model Context Protocol Specification](https://modelcontextprotocol.io/)
 - [API Connect REST API Reference](https://www.ibm.com/docs/en/api-connect/software/10.0.8_lts?topic=reference-rest-api)

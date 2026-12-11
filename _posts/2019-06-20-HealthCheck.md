@@ -7,7 +7,7 @@ draft: true
 sitemap: false
 ---
 
-## Intro
+## 1. Intro
 
 Types of Health Checking
 
@@ -20,7 +20,7 @@ Types of Health Checking
 ### Deep
 
 
-## Shallow
+## 2. Shallow
 
 
-## Not too deep but not too shallow
+## 3. Not too deep but not too shallow

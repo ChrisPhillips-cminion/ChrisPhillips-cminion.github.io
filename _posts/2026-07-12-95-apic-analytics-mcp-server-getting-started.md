@@ -14,13 +14,13 @@ The API Connect MCP Server preview lets you query API Connect analytics data fro
 
 <!--more-->
 
-## What Is the MCP Server?
+## 1. What Is the MCP Server?
 
 The API Connect MCP Server is a standalone service that implements the Model Context Protocol server interface. MCP, originally developed by Anthropic, defines a standard way for AI applications to connect to external tools and data sources.
 
 The server is distributed as pre-built `.tgz` files (and `.mcpb` installer files for Claude Desktop) downloaded directly from the public GitHub repository — it has not been published to the npm registry. The **Analytics** service exposes your API Connect analytics data as MCP tools, letting you ask an AI assistant (Claude Desktop, VS Code Copilot, IBM Bob, or any MCP-compatible client) natural-language questions about your API programme and get answers pulled directly from live analytics data.
 
-## Architecture Overview
+## 2. Architecture Overview
 
 ```
 ┌─────────────────────────┐
@@ -41,7 +41,7 @@ The server is distributed as pre-built `.tgz` files (and `.mcpb` installer files
 
 The server is invoked via `npx` by the MCP client — you do not run it as a persistent background service.
 
-## Prerequisites
+## 3. Prerequisites
 
 - A supported API Connect deployment with analytics data
 - **Node.js 20+** up to Node.js 24 (`"node": ">=20.0.0 <25.0.0"` per `package.json`)
@@ -49,7 +49,7 @@ The server is invoked via `npx` by the MCP client — you do not run it as a per
 - From your API Connect instance: Provider Organisation name, API Key, Client ID, Client Secret, APIC Platform Endpoint URL, APIC Management Endpoint URL
 - A compatible MCP client (Claude Desktop, VS Code, IBM Bob)
 
-## Installation
+## 4. Installation
 
 The preview package is downloaded directly from the public GitHub repository — it is **not** on npm:
 
@@ -59,7 +59,7 @@ https://github.com/ibm-apiconnect/apic-mcp-server/tree/main/analytics
 
 Save the downloaded `.tgz` to a stable path (e.g. `~/apic-mcp/apic-analytics-mcp-server-0.0.1.tgz`). The MCP client invokes it via `npx` pointing at your local `.tgz` — there is no global `npm install` step and no separate server process to start.
 
-## Configuration
+## 5. Configuration
 
 All configuration is passed through the **env block inside your MCP client config file** (e.g. `.vscode/mcp.json`, `.bob/mcp.json`, or the Claude Desktop equivalent). There is no separate config file, no `--config` CLI flag, and no environment variables set in your shell.
 
@@ -76,7 +76,7 @@ All configuration is passed through the **env block inside your MCP client confi
 
 > **Security note:** Treat `API_KEY` and `client_secret` as passwords. Do not commit them to source control.
 
-## Connecting Your AI Client
+## 6. Connecting Your AI Client
 
 ### Claude Desktop
 
@@ -138,7 +138,7 @@ Use the template from [`analytics/mcp.bob.json`](https://github.com/ibm-apiconne
 
 Copy to `.bob/mcp.json`, replace placeholders, and restart Bob. Full instructions: [IBM Bob MCP server setup](https://www.ibm.com/think/tutorials/mcp-integration-ibm-bob).
 
-## Available Analytics Tools
+## 7. Available Analytics Tools
 
 | Tool | What it answers |
 |---|---|
@@ -153,7 +153,7 @@ Copy to `.bob/mcp.json`, replace placeholders, and restart Bob. Full instruction
 
 Tool names should be checked against the exact preview package you downloaded.
 
-## Example Sessions
+## 8. Example Sessions
 
 ### "What were our top APIs by traffic last week?"
 
@@ -186,7 +186,7 @@ Which APIs have error rates above 1% this month?
 Show me the top consumer organisations by API calls this quarter.
 ```
 
-## Debug Logs
+## 9. Debug Logs
 
 The preview package may write `INFO`-level logs to a rotating daily file:
 
@@ -195,7 +195,7 @@ The preview package may write `INFO`-level logs to a rotating daily file:
 
 Add `LOG_LEVEL: 'debug'` to the `env` section of your MCP client config to enable verbose logging.
 
-## Preview Caveats
+## 10. Preview Caveats
 
 - **GitHub-distributed, not on npm:** Download the `.tgz` directly from the repository. No npm registry entry exists.
 - **Node.js version constraint:** Check the `package.json` bundled with the package you downloaded for the exact constraint.

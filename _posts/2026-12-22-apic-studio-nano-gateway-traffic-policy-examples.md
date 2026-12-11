@@ -22,7 +22,7 @@ For a limit that resets on a clock, see the RateLimit post. It also covers why a
 * TOC
 {:toc}
 
-## The test project
+## 1. The test project
 
 One API Studio project, one API called `nano-traffic`, one operation for each case:
 
@@ -47,7 +47,7 @@ curl -s -i \
 
 TLS was validated against the cluster's own CA on every call.
 
-## Example 1: CORS preflight from a listed origin
+## 2. Example 1: CORS preflight from a listed origin
 
 The rules live in a `CORS` resource that the API references:
 
@@ -150,7 +150,7 @@ access-control-allow-origin: https://app.example.test
 
 That is what `exposeHeaders.predefined: true` adds.
 
-## Example 2: a denied origin
+## 3. Example 2: a denied origin
 
 The same rules, with `Origin: https://evil.example.test`:
 
@@ -174,7 +174,7 @@ A status check cannot tell this from a working call. A `200` came back. The test
 
 The denial applies to any request with that `Origin`, not only the preflight. A normal `GET` to `/limit/count` with `Origin: https://evil.example.test` also returned `200` with the body `OK`, and none of the assembly's JSON. CORS is still not authorisation. A caller that sends no `Origin`, or a different one, is not affected. The assembly has to authenticate the request itself.
 
-## Example 3: an origin with no rule
+## 4. Example 3: an origin with no rule
 
 This is the result I did not expect. I called the preflight with an origin that is in neither rule, asking for a method and a header that no rule allows:
 
@@ -209,7 +209,7 @@ HTTP/2 200
 {"cors":"handled by the API-level policy"}
 ```
 
-## Example 4: CountLimit
+## 5. Example 4: CountLimit
 
 `CountLimit` is two resources. A `CountLimitDef` holds the number, and the policy references it:
 
@@ -290,7 +290,7 @@ The JSON that says `count limit exceeded` came back on the calls that succeeded.
 
 `dynamicValue` selects the bucket. `test2` had its own two calls. A request with no `client` parameter returned `500 Internal Server Error`, because the expression produced nothing.
 
-## Example 5: Cache
+## 6. Example 5: Cache
 
 A `Cache` policy wraps a list of actions. On a miss it runs them and stores the named outputs. On a hit it skips them and restores the outputs:
 
@@ -377,7 +377,7 @@ I cached `messageBody` only.
 
 Anything stateful in the cached actions happens once per entry. A counter or an audit event inside `execute` is skipped on every hit.
 
-## Example 6: SQLInjectionFilter
+## 7. Example 6: SQLInjectionFilter
 
 The filter looks at the request before the rest of the assembly and refuses what looks like SQL:
 

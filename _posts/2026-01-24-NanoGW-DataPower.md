@@ -15,7 +15,7 @@ Over the last few quarters I've had more conversations with teams trying to bala
 
 <!--more-->
 
-## What They Are
+## 1. What They Are
 
 **IBM DataPower** is the traditional, enterprise-grade API and application gateway that's been a cornerstone of IBM's integration stack for years. It's built for high security, complex protocol mediation, and scale across hybrid IT landscapes. It supports a rich set of transports and protocols and is positioned as a "DMZ-ready" gateway with deep protocol bridging and robust security controls — think vertical enterprise integrations, multi-protocol mediation, and centralized governance. IBM DataPowers APIGateway is the traditional runtime for API Connect. It's a mature product with a large ecosystem of plugins and integrations.
 
@@ -23,7 +23,7 @@ In contrast, **IBM DataPower Nano Gateway** is a lightweight, Kubernetes-native 
 
 ---
 
-## When to Pick IBM DataPower Gateway
+## 2. When to Pick IBM DataPower Gateway
 
 Choose this when your use case requires:
 
@@ -41,7 +41,7 @@ This product still shines where SOAP/XML services, complex integration patterns,
 
 ---
 
-## When to Pick DataPower Nano Gateway
+## 3. When to Pick DataPower Nano Gateway
 
 Choose Nano Gateway when:
 
@@ -57,7 +57,7 @@ Nano Gateway doesn't aim to replace the enterprise gateway; rather it complement
 
 ---
 
-## Choosing Between Them
+## 4. Choosing Between Them
 
 In most real-world enterprise environments I see a hybrid pattern emerging:
 
@@ -72,7 +72,7 @@ Both DataPower Gateway and Nano Gateway have their place in modern API architect
 
 The future of API management isn't about choosing one over the other — it's about using the right tool for each layer of your architecture.
 
-## Worked examples
+## 5. Worked examples
 
 I keep two repos of worked Nano Gateway examples on GitHub:
 [nanogw-policy-samples](https://github.com/ChrisPhillips-cminion/nanogw-policy-samples) - eleven APIs, one per policy family (invoke,

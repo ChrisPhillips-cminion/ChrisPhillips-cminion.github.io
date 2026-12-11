@@ -20,7 +20,7 @@ In open banking the account system knows nothing about consent. A third-party pr
 * TOC
 {:toc}
 
-## The API
+## 1. The API
 
 | Operation | Purpose |
 |---|---|
@@ -30,7 +30,7 @@ In open banking the account system knows nothing about consent. A third-party pr
 
 The provider sends the consent ID in `X-Consent-Id` and the scopes it was granted in `X-Consent-Scope`, for example `accounts,balances`. In a real deployment the gateway would look those up. Here they are headers, which is enough to show where the checks go. The limit of that shortcut is in the notes.
 
-## CORS: one origin, everything else denied
+## 2. CORS: one origin, everything else denied
 
 ```yaml
 kind: CORS
@@ -63,7 +63,7 @@ CORS is a browser control. It does nothing to `curl`. It still matters here, bec
 
 The test sends a preflight `OPTIONS` from the allowed origin and expects `Access-Control-Allow-Origin` to match it. It sends one from `https://other.example.test` and expects no `Access-Control-Allow-Origin` header. Both pass on the live gateway, so the catch-all `deny` rule does what I read the documentation to say.
 
-## Block: scanners and debug flags
+## 3. Block: scanners and debug flags
 
 `Block` rejects a request on an exact match, and the answer is a bare `403`, as the traffic post showed. Two policies:
 
@@ -110,7 +110,7 @@ I wanted a regular expression for the user agents, so one rule would cover `sqlm
 
 After the `Block` policies comes an `SQLInjectionFilter` on the URI. As in the traffic post, that filter blocked with a `500` and missed `%20`-encoded payloads, so the test accepts `400`, `403` or `500`.
 
-## Consent and scope guards
+## 4. Consent and scope guards
 
 Three `If` and `Throw` pairs:
 
@@ -214,13 +214,13 @@ spec:
 
 Order matters. `$contains` on a missing header gives no result, and an `If` cannot evaluate that, so the presence check runs first. I saw that behaviour in the earlier JSONata work, not in this project. The transactions route has the same pair with `transactions`. The test calls balances with a scope of `transactions` and expects the `403` and the message.
 
-## Forward the bearer token
+## 5. Forward the bearer token
 
 The bearer token is checked for presence and forwarded to the account system with `SetAuthorization`, as in the payments post.
 
 `jwt: useIncoming` forwards only a token it can decode: three dot-separated base64url segments, with a header and payload that are JSON. A placeholder such as `Bearer test.jwt.token` is refused with a bare `400` before any other policy runs. My first test script used the placeholder, and every call that carried a bearer token failed. The script now sends a decodable token, and the payments post has the table of shapes it refuses.
 
-## Transform: normalise the request ID
+## 6. Transform: normalise the request ID
 
 A `Transform` upper-cases `X-Request-Id`, so logs and the backend see one form:
 
@@ -246,7 +246,7 @@ spec:
 
 The response echoes the ID, and the test expects `req-abc` to come back as `REQ-ABC`.
 
-## A rate limit that only applies to some calls
+## 7. A rate limit that only applies to some calls
 
 PSD2 limits how often a provider may read an account without the customer present, to four times a day. A customer-present call carries the customer's IP address in `PSU-IP-Address`. So the limit applies only when that header is missing:
 
@@ -291,7 +291,7 @@ The counter is per account. The test makes four unattended calls expecting `200`
 
 A caller can send any value in `PSU-IP-Address`, including a made-up one, and skip the limit. In production that header needs to be tied to something the gateway can trust. As written, it demonstrates a conditional limit and nothing more.
 
-## Cache the balance for ten seconds
+## 8. Cache the balance for ten seconds
 
 ```yaml
 kind: Cache
@@ -325,7 +325,7 @@ The key is the client and the account. The unattended limit sits outside the cac
 
 The cached body includes the first caller's `requestId`. The test reads the account twice with different request IDs and expects the second answer to carry the first ID. It uses a different account and expects its own ID. That is a deliberate oddity to show what a cache hit means. The cache key is the client and account, not the consent. The guards run before the cache, so a call that fails a check never gets a cached answer. Two consents for the same client and account would share an entry, which is fine for a ten second window.
 
-## Transactions: validate the query, then clamp the page size
+## 9. Transactions: validate the query, then clamp the page size
 
 The OpenAPI document says `fromDate` is required and both dates match `YYYY-MM-DD`, and `limit` is an integer from 1 to 1000. `ValidateAPISpecification` checks the query string against that:
 
@@ -399,7 +399,7 @@ spec:
 
 The default policy sets the variable to `'25'`. The invoke builds its URL from the variable. The test checks 7 stays 7, 100 stays 100, 500 becomes 100, 1 stays 1, and no limit gives 25. This matches the clamp pattern from the JSONata post.
 
-## Consents: a Lua expiry check
+## 10. Consents: a Lua expiry check
 
 PSD2 consents must be renewed at least every 90 days. The request carries an `expirationDate`. JSONata has no clock and no date parser, so a Lua script decides:
 
@@ -423,7 +423,7 @@ Three guards read the status and return `422`: invalid, in the past, more than 9
 
 The script uses `os.time` and `os.date`, and the Nano Gateway Lua sandbox allows both. The consent tests for 30 days, today, exactly 90 days, 91 days, yesterday and 31 February all pass on the live gateway.
 
-## Running the tests
+## 11. Running the tests
 
 ```bash
 export NANOGW_CLIENT_ID=<client-id>

@@ -14,7 +14,7 @@ When designing a highly available cluster, one of the most critical questions is
 
 In this post, I'll walk you through the mathematics of cluster capacity planning and provide an interactive calculator to help you determine the right cluster size for your needs.
 
-## Interactive Calculator
+## 1. Interactive Calculator
 
 Use the calculator below to determine your cluster size, then read on to understand the mathematics behind it:
 
@@ -350,7 +350,7 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 </script>
 
-## The Challenge
+## 2. The Challenge
 
 Imagine you're running a cluster or any distributed system. You need to ensure that:
 
@@ -360,7 +360,7 @@ Imagine you're running a cluster or any distributed system. You need to ensure t
 
 The question becomes: Given a target maximum CPU utilization, expected average CPU load, and required fault tolerance, how many nodes do you actually need?
 
-## The Mathematics
+## 3. The Mathematics
 
 Let's break down the calculation step by step:
 
@@ -403,7 +403,7 @@ Let's say you have:
 
 **Verification**: With 3 nodes at 60% average load, each node runs at 20% CPU (60%/3). If 2 nodes fail, the remaining node handles 60% load, which is well below the 80% target.
 
-## Why This Matters
+## 4. Why This Matters
 
 This calculation ensures:
 
@@ -411,7 +411,7 @@ This calculation ensures:
 - **Graceful degradation**: Node failures don't cause cascading overload
 - **Predictable performance**: You know exactly how your cluster will behave under stress
 
-## Best Practices
+## 5. Best Practices
 
 When using this calculator, keep these guidelines in mind:
 
@@ -438,7 +438,7 @@ Beyond CPU, also consider:
 - **Storage I/O**: Database clusters often need more nodes for I/O distribution
 - **Geographic distribution**: Multi-region deployments need nodes in each region
 
-## Real-World Example
+## 6. Real-World Example
 
 Let's say you're running an e-commerce platform:
 

@@ -17,7 +17,7 @@ PHOTO
 
 So how do I make this happen.  First of all you need an ebay account and a spend limit.
 
-## Main Virtualization Box
+## 1. Main Virtualization Box
 
 For the last two years I have run a Dell PowerEdge R620 that had 150GB of memory. Last week this developed a fault on one of the memory channels (its very old kit) and it was replaced with an R720. I moved my RAID Contorler,  CPUs and Memory and added more memory. So I now have a 40 thread, 330GB of memory, 6TB Raid 6 server.  
 
@@ -45,11 +45,11 @@ This VM box runs ESX 7 (license form ebay). On this box I have a run for
 -	Airlock – DMZ VM
 -	Unifi Management Software – (Now decommissioned)
 
-## NAS
+## 2. NAS
 
 I have a separate Custom Build NAS with a RAID 0 Disk. Atom CPU with 8GB Memory. This is running TrueNas and has nothing special going on. This is where I back up everything to. As I do not have an offsite backup yet this hardware hasn’t changed for five years.  I have been intending to increase the memory for a few years.
 
-## Network
+## 3. Network
 I run a UnifI network. For those that are not aware of Unifi it is the prosumer drug where you keep talking yourself out of setting up a 10GB network. I have some 2GB LAG connections on my main trunk the rest is GB.
 *	UDM pro
 *	US-8
@@ -61,7 +61,7 @@ I run a UnifI network. For those that are not aware of Unifi it is the prosumer 
 
 Image
 
-## Other.
+## 4. Other.
 
 I have a couple of Raspberry Pi’s
 1.	Home Dashboard client

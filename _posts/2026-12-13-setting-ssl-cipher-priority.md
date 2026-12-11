@@ -16,7 +16,7 @@ This requires a gateway extension to configure, regardless of the form factor of
 
 A Gateway extension is made up of a manifest, and the files needed for the config work. In this case it is a single gwd_extension json file. The `gwd_extension` type was introduced in API Connect 10.5.0.5 and 10.5.4, and lets you customize the DataPower objects created by the API Connect Gateway Service using the same object names you see in API Manager. Each customization is just an array of standard DataPower CLI commands. For a full explanation of how these extensions and their scoping rules work, see Charles Coble's post [What is a gwd_extension?](https://community.ibm.com/community/user/blogs/charles-coble/2025/01/14/what-is-a-gwd-extension).
 
-## Understanding SSL Cipher Priority
+## 1. Understanding SSL Cipher Priority
 
 The SSL cipher priority order determines which cipher suites are offered and preferred during TLS negotiation. By setting a specific priority order, you can:
 
@@ -26,7 +26,7 @@ The SSL cipher priority order determines which cipher suites are offered and pre
 - Optimize performance by prioritizing faster cipher suites
 - Ensure compatibility with specific downstream systems
 
-## Configuration Steps
+## 2. Configuration Steps
 
 ### Step 1: Create the Gateway Extension File
 
@@ -168,7 +168,7 @@ You can verify the configuration by:
    - Verify the negotiated cipher suite matches your priority order
 
 
-## Additional Resources
+## 3. Additional Resources
 
 - [What is a gwd_extension? (Charles Coble, IBM Community)](https://community.ibm.com/community/user/blogs/charles-coble/2025/01/14/what-is-a-gwd-extension)
 - [DataPower SSL Configuration Guide](https://www.ibm.com/docs/en/datapower-gateway)

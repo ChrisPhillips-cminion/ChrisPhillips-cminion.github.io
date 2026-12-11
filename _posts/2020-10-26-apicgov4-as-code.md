@@ -34,7 +34,7 @@ The term "as Code"  has a number of different definitions. For this  article we 
 The recommendations in this article will be to validate OpenAPI specifications files with custom linting rules. An example on how to produce these can be found [https://chrisphillips-cminion.github.io/apiconnect/2020/09/28/apicgov3-linting.html](https://chrisphillips-cminion.github.io/apiconnect/2020/09/28/apicgov3-linting.html)
 
 
-## Ownership
+## 1. Ownership
 Ownership is split into two key areas. the owners and control.
 
 The body owning the API will be a team that may change during its journey to production.  During the journey the API will go through multiple environments and if there is a problem in that environment (Design, Dev, Test or Prod) the owning body is responsible for investigating and if a change is required sending the API back to development or Design. The same team may own the API from design to production. The current ownership of the API must clearly be identifiable from the specification so problems can be reported if not caught via an automated process.
@@ -54,7 +54,7 @@ x-governance:
 
 Ensuring that only the owning team can publish, update or delete the API in each environment is critical. Human error is a common reason for APIs accidentally being changed and removed.  In API Connect I recommended that a shared catalog is split into multiple spaces, which each owning team have access to just their space. For more details please read [https://chrisphillips-cminion.github.io/apiconnect/2020/08/26/APIGov2.html](https://chrisphillips-cminion.github.io/apiconnect/2020/08/26/APIGov2.html). When publishing the API the pipeline deployment script must select target space based on the content of the API. This will ensure the API it is published to the space with the correct permissions.
 
-## Certification
+## 2. Certification
 Certification comes in many different names. By certification we mean the validation that an API has completed a set of checks and can move along the journey to production. It is not uncommon for multiple checks to be required prior to going live in production.
 
 Certifications can be either a human validation or a series of autonomous tests. I would expect to see both in an API Factory. The certification are there to provide a statement showing that the API has met the required checkpoints. The exact details of the failure and testing criteria must not be included as it will be stored in a centralized test system. Each certification must be given one of the following levels.
@@ -97,7 +97,7 @@ x-governance:
 
 Each environment must have a set of criteria for which certifications are required in order to deploy an API into that environment. e.g. Unable to deploy into system-test until the dev certification is in the certified or warning state. This must be enforced using a linting tool to validate that the certifications are of the correct level prior to deployment.
 
-## Standards
+## 3. Standards
 Naming standards are important to ensure that a common language are used over all of the APIs and solutions. If there is not a strict naming and style convention it makes each API a new language to learn.  These philosophy has been true for many years however it is hard to enforce programmatically and is a time consuming manual process.
 
 Where possible linting rules should be included to ensure that the common styles, such as camelCase or snake_case are used consistently. In addition more complex rules can be produced to validate if paths contain blacklisted words, or creation of new definitions where existing ones would be best.

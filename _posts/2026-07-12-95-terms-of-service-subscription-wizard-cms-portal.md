@@ -14,7 +14,7 @@ If a developer must accept legal terms before subscribing to an API, the CMS Por
 
 <!--more-->
 
-## When to Use Terms of Service in Subscription Workflows
+## 1. When to Use Terms of Service in Subscription Workflows
 
 Add a ToS requirement when:
 
@@ -25,14 +25,14 @@ Add a ToS requirement when:
 
 The ToS feature is particularly valuable in B2B API programmes where you're onboarding third-party developers who are themselves under regulatory obligations.
 
-## How It Works in the Consumer Journey
+## 2. How It Works in the Consumer Journey
 
 1. Developer selects the plan and clicks **Subscribe**
 2. The subscription wizard displays the **Terms of Service** page
 3. The developer must scroll to the bottom (or click "I have read and agree") before the **Confirm** button activates
 4. On confirmation, the subscription is created and the agreement is recorded with a timestamp and user identity
 
-## Configuring Terms of Service in CMS Portal Admin
+## 3. Configuring Terms of Service in CMS Portal Admin
 
 ### Step 1: Create the Terms of Service Content
 
@@ -63,7 +63,7 @@ The ToS feature is particularly valuable in B2B API programmes where you're onbo
 4. In the plan settings, find **Terms of Service** and select your configured ToS from the dropdown
 5. Save and publish the updated product
 
-## Consumer Experience
+## 4. Consumer Experience
 
 The subscription wizard presents the ToS acknowledgement step before the subscription is confirmed. The wizard page:
 
@@ -73,7 +73,7 @@ The subscription wizard presents the ToS acknowledgement step before the subscri
 
 If the ToS is updated later, you can configure whether existing subscribers need to re-accept.
 
-## Managing ToS Versions and Updates
+## 5. Managing ToS Versions and Updates
 
 ### Strategy 1: Non-Breaking Updates (No Re-Acceptance Required)
 

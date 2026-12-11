@@ -89,16 +89,16 @@ rules:
 ```
 </div>
 
-## Enabling the API Governance feature in 10.0.7.0
+## 1. Enabling the API Governance feature in 10.0.7.0
 The ruleset can be loaded into API Connect 10.0.7.0 or later once the API Governance function is enabled, this is described here [https://chrisphillips-cminion.github.io/apiconnect/2023/06/22/APIGov-2.html](https://chrisphillips-cminion.github.io/apiconnect/2023/06/22/APIGov-2.html)
 
-## Loading the rule set.
+## 2. Loading the rule set.
 In the the **Provider Organization**
 1. Go to Resources in a Provider Organization
 2. Go to API governance
 3. Add->Import
 
-## Running the validator
+## 3. Running the validator
 In the the **Provider Organization**
 1. Go to Resources in a Provider Organization
 2. Go to API governance

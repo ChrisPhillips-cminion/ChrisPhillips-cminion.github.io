@@ -23,7 +23,7 @@ Except — as we eventually noticed — it isn't mentioned anywhere in the proje
 
 <!--more-->
 
-## The penny drops
+## 1. The penny drops
 
 A little while later, we read the error message properly:
 
@@ -39,13 +39,13 @@ The sample was innocent the whole time.
 
 Read as written, the error told the complete story. It took a human to misread it — and once we went back and looked at what we'd actually configured, it was a quick fix. A very lazy rate limit policy later, we had exactly what we needed.
 
-## The lessons
+## 2. The lessons
 
 1. **Read the whole error.** The setting name in the "you can disable this validation at…" footer is not the complaint. It's the escape hatch.
 2. **Repetition isn't causation.** When you skim a page of errors, whatever token repeats most looks like the common cause. Often it's just boilerplate appended to every line.
 3. **Believe the error when it names something that isn't there.** The moment we established `customPolicySchema_validation` wasn't mentioned anywhere in the project was the moment the theory broke. That's not "something odd going on" — that's the clue.
 
-## The samples
+## 3. The samples
 
 If you want to try the same thing on your own stack, the sample that started all this is in [ChrisPhillips-cminion/nanogw-policy-samples](https://github.com/ChrisPhillips-cminion/nanogw-policy-samples) — the ratelimit resources are the `nano-ratelimit*.yml` files, and the [releases](https://github.com/ChrisPhillips-cminion/nanogw-policy-samples/releases) carry a ready-to-publish `apic build` archive.
 

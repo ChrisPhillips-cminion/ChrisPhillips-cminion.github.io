@@ -22,7 +22,7 @@ The message post covers `Parse`, which all the body examples below depend on.
 * TOC
 {:toc}
 
-## The test project
+## 1. The test project
 
 One API Studio project, one API called `nano-shape`, one operation per example. There is no backend. The response is either the message after the policy ran, or a `set` that reads values back.
 
@@ -51,7 +51,7 @@ The test document for the body examples:
 }
 ```
 
-## Example 1: redact body fields
+## 2. Example 1: redact body fields
 
 `Redact` overwrites values and keeps the structure. Each capture is a JSONata path relative to the body. I parsed the body first:
 
@@ -106,7 +106,7 @@ The two values became `*****`, five asterisks. `customer.email` still exists.
 
 The policy changed the message in place.
 
-## Example 2: redact headers and query parameters
+## 3. Example 2: redact headers and query parameters
 
 The same policy covers the envelope. `headers` and `queryParameters` are lists of names:
 
@@ -180,7 +180,7 @@ Without `?token=`:
 
 `$exists` separates "masked" from "never sent". The `Authorization` header here is the caller's, not the one used to authenticate to the gateway. `X-Tenant` was left alone.
 
-## Example 3: remove members
+## 4. Example 3: remove members
 
 `Remove` deletes members instead of masking them:
 
@@ -225,7 +225,7 @@ HTTP/2 200
 
 Neither failed. A path that does not exist was skipped.
 
-## Example 4: transform a header
+## 5. Example 4: transform a header
 
 `Transform` rewrites a header with a JSONata expression:
 
@@ -276,7 +276,7 @@ HTTP/2 200
 
 No error. The transform for the missing header was skipped and nothing was created.
 
-## Example 5: validate the request
+## 6. Example 5: validate the request
 
 `ValidateAPISpecification` enforces the schema in the published OpenAPI document:
 

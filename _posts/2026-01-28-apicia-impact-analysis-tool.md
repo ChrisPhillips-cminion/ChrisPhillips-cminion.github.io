@@ -20,7 +20,7 @@ Here is what it does and how to run it.
 
 <!--more-->
 
-## Download
+## 1. Download
 
 You can download the latest version of APICIA from my repos [GitHub releases page](https://github.com/ChrisPhillips-cminion/APIConnect-ImpactAnalysis/releases). The tool is distributed as a single portable binary with no installer or external dependencies, making it easy to run.
 
@@ -76,7 +76,7 @@ Flags:
 ![APICIA Help Output](/images/apicia/help-output.png)
 *Figure 1: APICIA command-line help showing all available options*
 
-## Output Formats: Choose Your View
+## 2. Output Formats: Choose Your View
 
 APICIA supports four distinct output formats, each suited for different use cases.
 
@@ -145,7 +145,7 @@ apicia_20260124_233040_small-mgmt-api-manager-cp4i_apps_buttons_hur_hdclab_intra
 ![HTML File Generation](/images/apicia/html-generation.png)
 *Figure 3: APICIA generating an HTML report with auto-generated filename*
 
-## Interactive HTML: A Deep Dive
+## 3. Interactive HTML: A Deep Dive
 
 The HTML output transforms static analysis into an interactive exploration tool. Let me walk you through its features.
 
@@ -228,7 +228,7 @@ All features work identically across devices.
 ![Responsive Design](/images/apicia/responsive-layout.png)
 *Figure 8: Responsive layout adapting to different screen sizes*
 
-## Display Schema: Customizing Your View
+## 4. Display Schema: Customizing Your View
 
 The display schema determines how your data is organized. Here are the available schema elements:
 
@@ -263,7 +263,7 @@ Product → Plan → API → Service Host
 ```
 Use this when you need to understand the structure of your products.
 
-## Data Types: What to Analyze
+## 5. Data Types: What to Analyze
 
 APICIA supports three analysis modes:
 
@@ -310,7 +310,7 @@ Analyzes security configurations:
 
 **Use Case**: Security audits, OAuth migration planning, or understanding authentication dependencies.
 
-## Performance and Scalability
+## 6. Performance and Scalability
 
 APICIA is built for performance with several optimizations:
 
@@ -347,7 +347,7 @@ Real-time progress bar shows:
 - Total items
 - Estimated time remaining
 
-## Advanced Use Cases
+## 7. Advanced Use Cases
 
 ### CI/CD Integration
 
@@ -407,7 +407,7 @@ Identify all APIs calling a service you're planning to migrate:
 # Use this to plan migration phases
 ```
 
-## Troubleshooting
+## 8. Troubleshooting
 
 ### Debug Mode
 
@@ -449,7 +449,7 @@ Catalog: Sandbox
 - Consider analyzing fewer catalogs
 - Use `--debug` to identify bottlenecks
 
-## Technical Architecture
+## 9. Technical Architecture
 
 For those interested in the internals, here's how APICIA works:
 
@@ -510,7 +510,7 @@ For those interested in the internals, here's how APICIA works:
 4. Display all descendants
 5. Hide non-matching branches
 
-## Comparison with Original JavaScript Version
+## 10. Comparison with Original JavaScript Version
 
 | Feature | JavaScript | Go (APICIA) |
 |---------|-----------|-------------|
@@ -524,7 +524,7 @@ For those interested in the internals, here's how APICIA works:
 | **Filtering** | No | Yes (real-time) |
 | **Error Handling** | Basic | Comprehensive |
 
-## Real-World Example
+## 11. Real-World Example
 
 Let me walk through a complete example of using APICIA to plan a backend service migration.
 
@@ -575,7 +575,7 @@ Now you have:
 - Every application that will be impacted
 - The consumer organizations to notify
 
-## Best Practices
+## 12. Best Practices
 
 ### 1. Regular Analysis
 
@@ -621,7 +621,7 @@ Use APICIA output with other tools:
 ./apicia --csv | awk -F',' '{print $1}' | sort | uniq -c
 ```
 
-## Conclusion
+## 13. Conclusion
 
 The API Connect Impact Analysis Tool (APICIA) transforms the complex task of understanding API dependencies into a straightforward, visual process. Whether you're planning a migration, auditing security, or simply trying to understand your API ecosystem, APICIA provides the insights you need.
 
@@ -642,7 +642,7 @@ The tool is particularly valuable for:
 
 I encourage you to try APICIA in your environment. The interactive HTML output alone is worth the installation, and the ability to reorganize your view on the fly makes it an indispensable tool for anyone managing API Connect at scale.
 
-## Live Demo
+## 14. Live Demo
 
 Want to see APICIA in action? Check out this terminal recording showing the complete workflow:
 
@@ -665,7 +665,7 @@ The demo showcases:
 - Auto-generated filenames with timestamps
 - Seamless workflow from start to finish
 
-## Screenshot Gallery
+## 15. Screenshot Gallery
 
 Here's a visual tour of APICIA's key features:
 
@@ -684,7 +684,7 @@ Here's a visual tour of APICIA's key features:
 
 The HTML interface provides powerful interactive features for exploring your API dependencies. The schema reordering panel allows you to drag and drop elements to reorganize your view, while real-time filtering helps you focus on specific components. The collapsible tree structure makes it easy to navigate even large API ecosystems.
 
-## Resources
+## 16. Resources
 
 - **Source Code**: [GitHub Repository]
 - **Documentation**: See README.md in the repository
@@ -692,7 +692,7 @@ The HTML interface provides powerful interactive features for exploring your API
 - **Download**: Get the latest release from GitHub
 - **Issues**: Report bugs or request features on GitHub Issues
 
-## Quick Reference Card
+## 17. Quick Reference Card
 
 ```bash
 # Installation
@@ -725,7 +725,7 @@ make build
 ./apicia --help
 ```
 
-## Version History
+## 18. Version History
 
 ### v3.0.0 (Current)
 - Enhanced schema reordering with Consumer Organization filtering

@@ -22,7 +22,7 @@ The JSONata post already uses `set` with `valueType: jsonata` in every example. 
 * TOC
 {:toc}
 
-## The test project
+## 1. The test project
 
 One API Studio project, one API called `nano-message`, one operation per example. There is no backend. A `set` or Handlebars policy builds each response.
 
@@ -38,7 +38,7 @@ curl -s -X POST -H 'Content-Type: application/json' \
   "https://<product>-<catalog>-<org>.nanogw.<ingress-domain>/1.0.0/nano-message/parse/json"
 ```
 
-## Example 1: parse JSON
+## 2. Example 1: parse JSON
 
 Without a `parse`, every JSONata expression sees the body as an opaque value. This is the first policy in almost every `POST` assembly:
 
@@ -106,7 +106,7 @@ HTTP/2 400
 Bad Request
 ```
 
-## Example 2: choose the parser from the Content-Type
+## 3. Example 2: choose the parser from the Content-Type
 
 `detectByContentType` picks the parser from the message's `Content-Type` header:
 
@@ -148,7 +148,7 @@ HTTP/2 200
 
 There was no error. `probe` is missing, because the body was not parsed into an object. The response was a `200`, not a `415`.
 
-## Example 3: binary bodies
+## 4. Example 3: binary bodies
 
 `documentType: binary` tells the runtime not to interpret the body:
 
@@ -216,7 +216,7 @@ HTTP/2 200
 
 `#buf` is the byte count. `buf:tostring()` copies the payload into a Lua string. The Lua post covers the rest of the Lua surface.
 
-## Example 4: rewrite the method and URI
+## 5. Example 4: rewrite the method and URI
 
 `set` also rewrites the method and URI. `messageMethod` and `messageUri` change the request that the rest of the assembly sees. Later policies, `invoke` and the backend see the change. The route was already matched, so the caller's URL does not change.
 
@@ -297,7 +297,7 @@ HTTP/2 200
 
 The caller sent a `POST` and the assembly saw a `PUT`. There was no `rewritten` parameter on the incoming call.
 
-## Example 5: a literal body
+## 6. Example 5: a literal body
 
 A body written without `valueType: jsonata` is sent as text and not evaluated:
 
@@ -331,7 +331,7 @@ HTTP/2 200
 
 The `$uppercase('x')` came back as written. Without `valueType: jsonata` under `spec`, the value is sent as text rather than evaluated as an expression. The default `valueType` is variable resolution. It replaces `$(myVar)` in the string and evaluates nothing else. The default is not in the documentation.
 
-## Example 6: Handlebars
+## 7. Example 6: Handlebars
 
 `HandlebarsTemplate` renders a template into a message body or a variable. Use it to answer with text, HTML or CSV.
 

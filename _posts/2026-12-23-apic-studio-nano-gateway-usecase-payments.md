@@ -20,7 +20,7 @@ A payment API has one rule that matters more than the rest: a client that retrie
 * TOC
 {:toc}
 
-## The API
+## 1. The API
 
 Two operations:
 
@@ -49,13 +49,13 @@ The sequence is the same shape as every other project in the series: `ExtractIde
 
 The order is the design. Cheap checks come first and anything that costs the client an allowance comes last.
 
-## Step 1: validate the shape
+## 2. Step 1: validate the shape
 
 `ValidateAPISpecification` checks the body against the OpenAPI schema. The spec asks for two IBANs of at most 42 characters, an `amount` of at least `0.01`, a `currency` of `GBP`, `EUR` or `USD`, and a `reference` of at most 35 characters. A body that breaks any of that returns a plain `400`, as the shape post showed.
 
 The test script sends nine bad bodies and expects `400` for each: a missing field, a negative amount, zero, `"ten"`, `JPY`, a long reference. A body that is not JSON is the tenth.
 
-## Step 2: the header guards
+## 3. Step 2: the header guards
 
 Each guard is two small policies. An `If` holds the condition. A `Throw` holds the response. The `If` points at the `Throw`:
 
@@ -97,7 +97,7 @@ The bearer guard is the same with `Authorization` and a `401`. The test script s
 
 The bearer guard only checks that a header is present. It does not validate the token. The gateway already authenticated the client with its ID and secret; the bearer token is the end user's credential for the core system. Signature and expiry checks belong at the gateway, not in the backend. This build does not make them — none of the policies in this series verifies a JWT, and JWT validation is one of the stated reasons to pick the full DataPower gateway over the Nano Gateway — so the token reaches the core system unverified. As Step 6 shows, the gateway does read the token before it forwards it, so a header that is present can still be refused.
 
-## Step 3: IBAN checks in Lua
+## 4. Step 3: IBAN checks in Lua
 
 JSONata cannot do the IBAN checksum. It has no loop and no modulo over a 30-digit number. Lua can, as the Lua post showed for other checks. The core of the script:
 
@@ -155,7 +155,7 @@ condition: $header('request', 'X-Payment-Band') = 'high' and $not($exists($heade
 
 The boundary is tested both sides: `10000` needs no token, `10000.01` returns `428`.
 
-## Step 4: idempotency with a cache
+## 5. Step 4: idempotency with a cache
 
 A `Cache` policy keyed on the request is the idempotency store. The key combines the client, the `Idempotency-Key`, the debtor IBAN and the amount:
 
@@ -200,7 +200,7 @@ The receipt body is built with a `Set` in JSONata. It masks the debtor account t
 
 and it generates the payment ID with `$gtid()`. The test script checks that the full debtor IBAN does not appear anywhere in the receipt.
 
-## Step 5: velocity limit inside the cache
+## 6. Step 5: velocity limit inside the cache
 
 Three payments a minute per debtor, counted with a `RateLimit` whose definition uses a dynamic value:
 
@@ -236,7 +236,7 @@ It sits first in the cache's `execute` list, so only a cache miss consumes it. T
 
 Step 1 matters. A client that sends a rejected payment ten times should not run out of allowance.
 
-## Step 6: forward the bearer token
+## 7. Step 6: forward the bearer token
 
 `SetAuthorization` with `jwt: useIncoming` copies the caller's `Authorization` header onto the request that goes to the core system. The receipt compares what the core system received with what the client sent and reports `bearerForwarded`. The test script asserts that it is `true`.
 
@@ -252,7 +252,7 @@ It only forwards a token it can read. The value has to be three dot-separated ba
 
 That placeholder was in my test script, and it caused all 28 failures in the first run. Every authenticated call was refused before the assembly ran. The script now sends a well-formed JWT, and a comment says why. If you write a test that sends `Authorization`, assert the body of the success case too. A bare `400` here looks exactly like a validation failure.
 
-## The status operation
+## 8. The status operation
 
 `GET /payments/{paymentId}` runs an `SQLInjectionFilter` on the URI, a guard that the ID starts with `PAY-`, and an `Invoke` that passes the ID to the core system as a query parameter.
 
@@ -260,7 +260,7 @@ The guard uses `$substringBefore($pathParameter('paymentId'), '-') != 'PAY'`. A 
 
 The test script sends `PAY-1001` and expects `200`, `ABC-1001` and expects `400`, and a `PAY-1'; DROP TABLE payments--` URL-encoded with `%20` and expects `500` or `400`. In the traffic post the filter blocked a payload with a plain `500` and missed payloads containing `%20`. Treat the filter as one layer. The `PAY-` guard is the better defence here, and the core system must still use parameterised queries.
 
-## Running the tests
+## 9. Running the tests
 
 ```bash
 export NANOGW_CLIENT_ID=<client-id>

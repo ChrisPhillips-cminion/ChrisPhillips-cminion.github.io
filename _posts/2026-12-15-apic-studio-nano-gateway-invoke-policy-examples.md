@@ -22,7 +22,7 @@ The companion post covers the switch policy. Several examples below use a switch
 * TOC
 {:toc}
 
-## The test project
+## 1. The test project
 
 One API Studio project, one API called `nano-invoke`, one operation per invoke option. Every example below calls the same backend. It answers `GET` with `200` and a JSON body, and answers every other verb with `405`. That makes the `verb` and `statusException` options easy to see.
 
@@ -43,7 +43,7 @@ curl -s \
 
 Without valid credentials the same call returns `401 Unauthorized`. I tested no credentials, a wrong ID, a wrong secret, an ID with no secret, a secret with no ID and empty headers. All returned 401.
 
-## Example 1: the minimal invoke
+## 2. Example 1: the minimal invoke
 
 ```yaml
 kind: Invoke
@@ -85,7 +85,7 @@ HTTP/1.1 200
 
 `timeout: 60` sets the time to wait for a reply from the endpoint, in seconds. `tlsClientProfile` names the TLS profile used for the call to the backend. This project uses the catalog default profile so the gateway trusts the cluster ingress CA.
 
-## Example 2: the verb
+## 3. Example 2: the verb
 
 `verb` takes `GET`, `POST`, `PUT`, `DELETE`, `PATCH`, `HEAD` or `OPTIONS`. It is a method override rather than a hint:
 
@@ -162,7 +162,7 @@ That is the backend's own `405` and body. By default the invoke forwards whateve
 
 In this project every operation is a `GET`, so leaving `verb` out would also send a `GET`. What the table shows is the override working: every request in it enters through the same `GET` operation, and the invoke decides which method actually reaches the backend. To see the keep-the-method behaviour you need an operation that accepts something other than `GET`.
 
-## Example 3: urlType
+## 4. Example 3: urlType
 
 `urlType` controls how the `url` string is read. Three values were tested here: `plain`, `variables` and `jsonata`, and all three hit the same backend and returned the same body. A fourth, `distributedVariable`, reads `$(name)` from a distributed variable instead of an assembly variable - the value comes from somewhere else, not the URL string.
 
@@ -249,7 +249,7 @@ urlType: jsonata
 
 The expression syntax is the standard [JSONata](https://docs.jsonata.org/) language - the same one used by the `set` and `switch` policies in this series - and the gateway adds a few message functions such as `$body()` on top of the standard library.
 
-## Example 4: the HTTP version
+## 5. Example 4: the HTTP version
 
 `version` takes `HTTP/1.0`, `HTTP/1.1` or `HTTP/2`. If you leave it out, the invoke keeps the version of the incoming request.
 
@@ -282,7 +282,7 @@ All three returned `200` with the same body.
 
 > Observed on my lab cluster: the backend sits behind an OpenShift router where `openssl s_client -alpn h2` reported "No ALPN negotiated". The `HTTP/2` invoke still returned `200`.
 
-## Example 5: keep the backend response out of the caller response
+## 6. Example 5: keep the backend response out of the caller response
 
 `output` stores the backend reply in a named message instead of `response`. Any name other than `request` and `response` creates an intermediate message. Nothing reaches the caller until a later policy moves it there - here the `parse` policy does it.
 
@@ -348,7 +348,7 @@ HTTP/1.1 200
 
 > Observed on my lab cluster: the message name matters more than it looks. The invoke output holds the raw backend bytes, so nothing can read it as JSON until `parse` has run against that name. Once `parse` has run, `response` holds the parsed document. If the caller needs an explicit `content-type`, set that header yourself - `parse` fills the body, not the headers.
 
-## Example 6: statusException
+## 7. Example 6: statusException
 
 By default the invoke forwards a `405` and the backend body. `statusException` changes that. When the backend status matches a pattern, the invoke throws an error.
 
@@ -398,7 +398,7 @@ The backend JSON body is gone. The gateway answered with the canonical status te
 
 Any match throws, so a `5**` entry is the usual way to turn an unreliable backend into an error you can handle with `try` and `catch`.
 
-## The other target options
+## 8. The other target options
 
 Five more options under `target` control how the request is sent or how the connection is handled, rather than what is sent. The defaults are the safe choice, and all five are optional. This is the exported configuration view with the four booleans on:
 
@@ -430,7 +430,7 @@ spec:
 
 Turning redirects on is worth knowing about: with the default, a backend that answers `302` gives the caller a `302`, which is rarely what an API facade should do. `persistentConnections` is already on for you, so the only reason to set it explicitly is to turn it off - a backend that closes connections quickly, or a test that needs a clean connection per call. `compressRequest` is the only one of the five that changes the bytes on the wire; leave it at `none` unless you know the backend expects a compressed body.
 
-## The cache option
+## 9. The cache option
 
 The invoke policy also has a `cache` option. It changes what the assembly does with a whole response, not just the call, so it gets its own worked examples in a dedicated article rather than a row in the table above.
 

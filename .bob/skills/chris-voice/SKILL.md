@@ -321,7 +321,12 @@ hit = next((p for p in BAD if d.lower().startswith(p)), None)
 print(f'description: {len(d.split())} words  ' + (f'BANNED OPENER "{hit}"' if hit else 'ok'))
 
 body = re.sub(r'```.*?```', ' ', t, flags=re.S)
+# raw HTML is common in this archive and is not prose. A <style> block is CSS, and a
+# selector like #calculateBtn { reads as a markdown heading to the line stripper below,
+# which is how a working stylesheet gets reported as a 475-word sentence.
+body = re.sub(r'<(style|script)\b.*?</\1\s*>', ' ', body, flags=re.S | re.I)
 body = re.sub(r'^---.*?^---', '', body, flags=re.S | re.M)
+body = re.sub(r'<[^>\n]+>', ' ', body)
 body = re.sub(r'^\s*(\||#|>|-|\*|\d+\.).*$', ' ', body, flags=re.M)
 L = [len(x.split()) for x in re.split(r'(?<=[.!?])\s+', body) if len(x.split()) > 1]
 print(f'mean sentence: {statistics.mean(L):.1f}  longest: {max(L)}  sentences: {len(L)}')

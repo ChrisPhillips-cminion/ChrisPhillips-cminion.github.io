@@ -14,7 +14,7 @@ sitemap: false
 
 <!--more-->
 
-## Repository Layout
+## 1. Repository Layout
 
 The [ibm-apiconnect/apic-mcp-server](https://github.com/ibm-apiconnect/apic-mcp-server) repository contains several service folders, each with its own `.tgz` and `.mcpb` files:
 
@@ -26,7 +26,7 @@ The [ibm-apiconnect/apic-mcp-server](https://github.com/ibm-apiconnect/apic-mcp-
 
 None of these packages are published to the npm registry. All are downloaded as pre-built `.tgz` files directly from the repository.
 
-## Management MCP Server
+## 2. Management MCP Server
 
 ### What It Does
 
@@ -150,7 +150,7 @@ Double-click `apic-management-mcp-server-0.0.1.mcpb` from the management folder.
 
 > **Note:** Catalog-dependent operations require the target catalog to be enabled for API Agent in the API Manager UI. Operations will fail if the catalog is not enabled.
 
-## Management AI MCP Server
+## 3. Management AI MCP Server
 
 ### What It Does
 
@@ -257,7 +257,7 @@ Augment the following openapi with enhanced descriptions and examples @openapi-s
 Correct the validation errors in the following openapi file @openapi-sample.yaml
 ```
 
-## Example Sessions
+## 4. Example Sessions
 
 ### "List all the consumer orgs subscribed to my payments product"
 
@@ -284,7 +284,7 @@ Generate a spectral rule that ensures info.contact.email is present and non-empt
 
 Download the JSON, validate it with the spectral validator, and add it to your governance ruleset.
 
-## Running Multiple Servers Together
+## 5. Running Multiple Servers Together
 
 ```json
 {
@@ -310,7 +310,7 @@ Download the JSON, validate it with the spectral validator, and add it to your g
 
 A single conversation can jump between "which APIs have high error rates this week?" (analytics), "list the consumer apps subscribed to that API" (management), and "generate a tighter rate limit policy for it" (management-ai).
 
-## Preview Caveats
+## 6. Preview Caveats
 
 - **GitHub-distributed, not on npm:** Download `.tgz` files directly from the repository.
 - **AI output requires validation:** `SpectralRuleGenerator`, `GatewayPolicyGenerator`, `GatewayPolicyModifier`, and the OpenAPI Enhancer all use foundation models. The output can contain errors. Validate generated spectral rules before use. Review generated YAML before deploying.

@@ -14,7 +14,7 @@ Dark mode support matters if your portal uses a custom theme and you want it to 
 
 <!--more-->
 
-## How the Theme System Supports Dark Mode
+## 1. How the Theme System Supports Dark Mode
 
 The CMS Portal v12 theme uses a two-tier CSS variable system:
 
@@ -42,7 +42,7 @@ The CMS Portal v12 theme uses a two-tier CSS variable system:
 
 Dark mode is a **portal-level preference** — users toggle it from their account menu and the preference is persisted by the portal.
 
-## Enabling Dark Mode in Your Custom Theme
+## 2. Enabling Dark Mode in Your Custom Theme
 
 ### Step 1: Enable Dark Mode in Theme Settings
 
@@ -86,7 +86,7 @@ Use semantic variables throughout your custom CSS:
 
 By using semantic variables, dark mode support comes free — you only need to set the dark palette values in theme settings and all components adapt.
 
-## Theme Variables Reference
+## 3. Theme Variables Reference
 
 ```css
 /* Background layers */
@@ -121,7 +121,7 @@ By using semantic variables, dark mode support comes free — you only need to s
 --color-code-text
 ```
 
-## Branding Considerations
+## 4. Branding Considerations
 
 **Brand colours may need adjustment.** A navy blue that looks great on white may disappear against a dark background. A common approach is to lighten brand colours for dark mode — instead of `#0052cc`, use `#4d9fff`.
 
@@ -159,7 +159,7 @@ By using semantic variables, dark mode support comes free — you only need to s
 
 Check the IBM documentation for your exact API Connect version for the current list of supported theme capabilities.
 
-## Testing Your Dark Mode Theme
+## 5. Testing Your Dark Mode Theme
 
 1. **Toggle test:** Switch dark mode on and off and verify all major pages adapt correctly (home, API listing, API detail, documentation, subscription wizard)
 2. **Accessibility:** Run both modes through a contrast checker. Minimum WCAG AA requires 4.5:1 for normal text

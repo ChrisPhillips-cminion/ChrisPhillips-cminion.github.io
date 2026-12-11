@@ -22,7 +22,7 @@ The companion post covers the invoke policy.
 * TOC
 {:toc}
 
-## How switch works
+## 1. How switch works
 
 A `Switch` has a list of `cases` and an `otherwise`. Each case has a `condition` and an `execute` list of policies. The condition is a JSONata expression. Cases are checked top to bottom and the first true one wins.
 
@@ -37,7 +37,7 @@ The conditions use the JSONata functions the Nano Gateway supports. These are th
 
 The conditions below use the operators `=`, `>`, `>=`, `and` and `or`.
 
-## The test project
+## 2. The test project
 
 One API Studio project, one API called `nano-switch`, one operation per example. Each branch runs a `set` policy that writes a small JSON document to the response, so the body says which case matched.
 
@@ -134,7 +134,7 @@ curl -s \
 
 Without valid credentials the call returns `401 Unauthorized`. I tested no credentials, a wrong ID, a wrong secret, an ID with no secret, a secret with no ID and empty headers. All returned 401.
 
-## Example 1: three cases and an otherwise
+## 3. Example 1: three cases and an otherwise
 
 ```yaml
 kind: Switch
@@ -174,7 +174,7 @@ spec:
 
 All five returned `200`. A missing parameter does not cause an error. It falls through to `otherwise`.
 
-## Example 2: the first match wins
+## 4. Example 2: the first match wins
 
 These two cases overlap on `apple`:
 
@@ -208,7 +208,7 @@ GET /first-match?value=apple
 
 `banana` returns the same response. `cherry` returns `{"matched":"no-match","via":"otherwise"}`. The second case never runs for `apple`, and nothing ever returns its response. Order your cases from most specific to least specific.
 
-## Example 3: numbers
+## 5. Example 3: numbers
 
 ```yaml
 kind: Switch
@@ -241,7 +241,7 @@ spec:
 
 The second case only tests `>= 50`. The `<= 100` in the response text is a label, not part of the condition. It works because case 1 already took everything above 100.
 
-## Example 4: strings
+## 6. Example 4: strings
 
 ```yaml
 kind: Switch
@@ -278,7 +278,7 @@ spec:
 
 The upper-case test compares the value with its own `$uppercase()`.
 
-## Example 5: request headers
+## 7. Example 5: request headers
 
 ```yaml
 kind: Switch
@@ -311,7 +311,7 @@ spec:
 
 `$exists()` in case 2 caught `low`, which case 1 did not take.
 
-## Example 6: path parameters
+## 8. Example 6: path parameters
 
 The OpenAPI path is `/resource/{id}`. `$pathParameter('id')` reads the `id` segment:
 
@@ -344,7 +344,7 @@ spec:
 | `/resource/silver` | `{"matched":"silver","condition":"$pathParameter(id) = silver"}` |
 | `/resource/bronze` | `{"matched":"standard","via":"otherwise"}` |
 
-## Example 7: a switch inside a switch
+## 9. Example 7: a switch inside a switch
 
 The `execute` list of a case holds policy references, and a switch is a policy. The outer switch routes on `primary`. When `primary=inner`, it runs a second switch that routes on `secondary`.
 

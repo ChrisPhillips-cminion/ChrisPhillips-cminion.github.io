@@ -20,7 +20,7 @@ An insurer's quote service has two kinds of rule. Appetite rules decide whether 
 * TOC
 {:toc}
 
-## The API
+## 1. The API
 
 | Operation | Purpose |
 |---|---|
@@ -45,7 +45,7 @@ The quote flow:
 
 The order of the guards is the order of the reasons. When several rules fail, the caller sees the first one. The test sends a 17-year-old with nine convictions and expects `not eligible: driver is under 18`.
 
-## Appetite rules in Lua
+## 2. Appetite rules in Lua
 
 The rules need today's date, which JSONata cannot read, so one script works out the driver's age and returns one result:
 
@@ -120,7 +120,7 @@ Every boundary has a test on both sides: 17 and 18, 85 and 86, three and four co
 
 The script always sets `X-Eligibility`, so a caller who sends their own header gets it overwritten. The test sends a forged `X-Eligibility: ok` with an under-age driver and expects `422`.
 
-## Rating in a second script
+## 3. Rating in a second script
 
 Rating is arithmetic: a base premium for the cover, a loading on the vehicle value, a risk factor from the driver, and a discount for the voluntary excess.
 
@@ -173,7 +173,7 @@ A risky case is in the test as well: age 19, a licence of one year, two convicti
 
 The rating script also writes the cover to a header, `X-Cover`. That is not decoration. The `LoadBalancer` further down consumes the request body, so by the time the response is built `$body('request').cover` is null. JSONata leaves a null member out, so the response simply has no `cover` field. There is no error and no warning, and it looks like a schema problem. The response reads `$header('request', 'X-Cover')` instead, and the live run confirms `cover` comes back as `comprehensive`. Anything you need after a body-consuming policy has to be copied out before it.
 
-## Cache the quote for a minute
+## 4. Cache the quote for a minute
 
 Quoting the same risk twice in a minute should give the same answer and the same quote ID. The cache key is every field that affects the price, plus the client:
 
@@ -206,7 +206,7 @@ spec:
 
 The eligibility checks sit outside the cache, so an ineligible risk is refused on every call. The test sends the same request twice and expects the same `quoteId`. It sends the same request with a 500 excess and expects a new one. It sends a new vehicle registration and expects a new one.
 
-## A quote store behind a load balancer
+## 5. A quote store behind a load balancer
 
 After pricing, the quote is "stored". In this sample that means a call to one of two echo instances, behind a `LoadBalancer`, to prove the pool is used and the instance is recorded:
 
@@ -279,7 +279,7 @@ The catch sets `storedBy` to `unavailable`. The premium and everything else are 
 
 To test the failure there is a hook: `X-Test-Store: down` makes a `Switch` call `/fail` instead of the pool. It is a test aid. Anyone who sends the header can force the fallback, and it should not exist in anything real. The test expects `200`, `storedBy` of `unavailable` and a premium of 470, and it passes on the live gateway.
 
-## The policy schedule: Handlebars
+## 6. The policy schedule: Handlebars
 
 The second operation takes a JSON body and returns a plain text document:
 
@@ -323,7 +323,7 @@ A `Set` then writes `Content-Type: text/plain; charset=utf-8` on the response. T
 
 One trap is in the OpenAPI document, not the policies. It is tempting to describe the `text/plain` response with `schema: {type: string}`. Don't. The runtime refuses a non-JSON response schema (`Improper type found for Non-JSON schema`), and then every operation of the API answers `503`. `apic lint` and `apic build` both accept it, so nothing warns you before the publish. Document the response with an `example` and no schema, as this project does.
 
-## Running the tests
+## 7. Running the tests
 
 ```bash
 export NANOGW_CLIENT_ID=<client-id>

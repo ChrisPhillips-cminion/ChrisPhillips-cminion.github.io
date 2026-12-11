@@ -14,17 +14,17 @@ An auditor asks for six months of user activity on your API Connect cloud. The p
 
 <!--more-->
 
-## What gets audited
+## 1. What gets audited
 
 API Connect can audit user operations on the cloud and send them to an HTTP or Syslog endpoint you configure. Since 10.0.5.3, read operations can be audited too, when the `audit_reads` setting is enabled — worth switching on if your audits require access logging, not just changes.
 
-## Configuring the settings
+## 2. Configuring the settings
 
 The audit settings are managed from the Cloud Manager and the toolkit CLI: set the endpoint and options in the cloud settings, and upload with `apic cloud-settings:update`. The KC section "Configuring the audit settings" has the full procedure — UI edit path, endpoint fields, and the YAML syntax including `audit_reads`.
 
 If you feed events to a SIEM, the HTTP or Syslog endpoint is the push side: events flow to your endpoint as they happen.
 
-## Test the endpoint before you rely on it
+## 3. Test the endpoint before you rely on it
 
 For HTTP endpoints (not Syslog), the toolkit can verify the connection:
 
@@ -34,7 +34,7 @@ apic cloud-settings:audit-endpoint-test-connection
 
 Run this after configuring and before your first audit window. The failure you are avoiding is discovering the endpoint was misconfigured by finding the records missing during an investigation.
 
-## Retrieving the events
+## 4. Retrieving the events
 
 The pull side is a REST route on the analytics service:
 
@@ -50,7 +50,7 @@ Three things to establish for your cloud before the call is usable:
 
 If a script or SIEM integration will read the route regularly, capture the response shape once and code against it — the event data recorded in audit events is documented in the analytics sections of the KC.
 
-## The workflow, end to end
+## 5. The workflow, end to end
 
 1. Configure the audit settings and endpoint (UI or `apic cloud-settings:update`), including `audit_reads` if you need access logging.
 2. Verify the endpoint with `apic cloud-settings:audit-endpoint-test-connection`.
