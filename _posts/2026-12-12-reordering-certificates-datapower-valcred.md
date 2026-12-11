@@ -2,43 +2,29 @@
 layout: post
 date: 2026-12-12 00:00:00
 categories: DataPower
-title: "Reordering Certificates in DataPower Validation Credentials: A Step-by-Step Guide to Managing Certificate Order in ValCred Truststores"
+title: "Reordering certificates in a DataPower valcred"
 author: ["ChrisPhillips"]
-description: "Complete guide to reordering certificates in IBM DataPower Validation Credentials (ValCred) truststores. Learn how to modify certificate order through config files, restart domains, and verify changes for proper SSL/TLS certificate chain validation."
+description: "The WebGUI won't reorder certificates inside a truststore, so you edit the domain config file, restart the domain and check the order survived. Also the CLI equivalent, and the ways this goes wrong after a restart."
 tags: [DataPower, SSL, TLS, Certificates, ValCred, Truststore, Configuration, Security, Certificate Management]
 ---
 
-When working with IBM DataPower Gateway, you may need to reorder certificates within a Validation Credentials (ValCred) truststore. The order of certificates can be important for certificate chain validation and SSL/TLS handshake processing. This guide walks you through the process of reordering certificates in a DataPower valcred.
+The WebGUI will let you look at the certificates in a Validation Credentials object. It won't let you reorder them. That order lives in the domain config file, so changing it means editing that file and restarting the domain.
 
 <!--more-->
 
-## 1. What is a Validation Credentials (ValCred)?
+## 1. What a valcred is
 
-In DataPower, a **Validation Credentials** object (commonly referred to as "valcred") is a type of truststore that contains trusted certificates used for validating SSL/TLS connections. The full name in the WebGUI is "Truststore (validation credentials)" and it's found under **Objects / Crypto configuration**.
+A Validation Credentials object, valcred for short, is a truststore that holds the certificates DataPower trusts when it validates a TLS peer. In the WebGUI it appears as "Truststore (validation credentials)" under Objects / Crypto configuration. IBM's crypto reference for the object is [here](https://www.ibm.com/docs/en/datapower-gateway/10.0.x?topic=configuration-crypto), and the certificate management pages are [here](https://www.ibm.com/docs/en/datapower-gateway/10.0.x?topic=certificates-managing).
 
-## 2. Why Reorder Certificates?
+## 2. When the order actually matters
 
-Certificate order in a truststore can affect:
-- Certificate chain validation behavior
-- SSL/TLS handshake performance
-- Which certificate is presented first during validation
-- Troubleshooting certificate-related issues
+The list is searched in order, and the first certificate that matches wins. If two entries could validate the same chain, the order decides which one does the validating.
 
-## 3. Prerequisites
+I can't give you a rule for when that happens on your gateway, because it depends on whether your truststore holds more than one intermediate for the same subject. A valcred with a single chain in it has nothing to reorder, which is why most of them never need this. If yours does, the procedure below is the one I'd use.
 
-Before you begin, ensure you have:
-- Access to DataPower WebGUI with administrative privileges
-- Access to the domain's file manager
-- A maintenance window (reordering requires a domain restart)
-- Backup of your current configuration
+## 3. Look at the current order
 
-## 4. Step-by-Step Process
-
-### 4.1. View Current Certificate Order in WebGUI
-
-1. Log into the DataPower WebGUI
-2. Navigate to **Objects / Crypto configuration**
-3. Search for or select **Truststore (validation credentials)**
+Start in the WebGUI so you have something to compare against later, then go to Objects / Crypto configuration, search for Truststore (validation credentials), and open the valcred. The path is the same in every version and it's in the [gateway documentation](https://www.ibm.com/docs/en/datapower-gateway).
 
 ![Searching for Truststore](/images/2026-03-24-valcred-search.png)
 *Figure 1: Searching for Truststore (validation credentials) in the WebGUI*
@@ -46,13 +32,13 @@ Before you begin, ensure you have:
 ![Truststore List](/images/2026-03-24-truststore-list.png)
 *Figure 2: List of available truststore objects*
 
-4. Click on your valcred object (e.g., "test")
-5. In the **Certificates** section, note the current order of certificates
+The Certificates section shows the entries and their order.
 
 ![ValCred Certificate List in WebGUI](/images/2026-03-24-valcred-webgui-before.png)
 *Figure 3: Current certificate order in the valcred WebGUI*
 
-**Example current order:**
+Write the order down, because the example below is the one used through the rest of this post.
+
 ```
 gwd_ca
 gwd_cert
@@ -60,20 +46,14 @@ peering_ca
 tls-server-profile-default_idcred_cert
 ```
 
-### 4.2. Locate and Edit the Configuration File
+## 4. Find the object in the config file
 
-1. In the DataPower WebGUI, navigate to **Administration / Main**
-2. Select **File management** from the left menu
-3. Browse to the **config:** directory
-4. Locate your domain's configuration file (e.g., `mydomain.cfg`)
+Go to Administration / Main, open File management, and browse to the config: directory. Your domain has a config file named after the domain, so `mydomain.cfg` for a domain called mydomain.
 
 ![File Management](/images/2026-03-24-file-management.png)
 *Figure 4: Navigating to the config directory in File Management*
 
-5. Click on the configuration file to open it for editing
-6. Search for your valcred object name (e.g., search for `valcred "test"`)
-
-You'll find a configuration block similar to this:
+Open it and search for the valcred name, which gets you a block like this one, and the `certificate` lines are the ones that matter, in the order they appear.
 
 ```
 valcred "test"
@@ -94,12 +74,10 @@ exit
 ![Config File Before](/images/2026-03-24-valcred-config-before.png)
 *Figure 5: Original certificate order in the configuration file*
 
-### 4.3. Reorder the Certificates
+## 5. Reorder, restart, verify
 
-1. In the configuration file, reorder the `certificate` lines to your desired sequence
-2. For example, to move `tls-server-profile-default_idcred_cert` to the top:
+Move the `certificate` lines into the sequence you want. Everything else in the block stays where it is. To put the idcred certificate first:
 
-**New order:**
 ```
 valcred "test"
   certificate tls-server-profile-default_idcred_cert
@@ -119,29 +97,15 @@ exit
 ![Config File After](/images/2026-03-24-valcred-config-after.png)
 *Figure 6: Reordered certificate configuration*
 
-3. Save the configuration file
+Save the file, then restart the domain. **The restart is the part that costs you**, because it drops every connection through that domain, so it goes in a maintenance window. The running configuration doesn't pick this up any other way.
 
-### 4.4. Restart the Domain
-
-**Important:** Restarting the domain will cause a brief service interruption. Ensure this is performed during a maintenance window.
-
-1. In the DataPower WebGUI, navigate to the domain control panel
-2. Select your domain from the domain dropdown or domain status page
-3. Click the **Restart** action for the domain
-4. Wait for the domain to complete the restart process
-5. Verify the domain is back online and operational
-
-### 4.5. Verify the New Certificate Order
-
-1. Return to **Objects / Crypto configuration**
-2. Navigate to **Truststore (validation credentials)**
-3. Open your valcred object
-4. Verify the certificates now appear in the new order
+Wait for the domain to come back, then go back to Objects / Crypto configuration, open the same valcred, and check the order.
 
 ![ValCred After Reorder](/images/2026-03-24-valcred-webgui-after.png)
 *Figure 7: Verified new certificate order in the WebGUI*
 
-**Expected new order:**
+What you should see:
+
 ```
 tls-server-profile-default_idcred_cert
 gwd_ca
@@ -149,31 +113,9 @@ gwd_cert
 peering_ca
 ```
 
-## 5. Important Considerations
+## 6. The same thing from the CLI
 
-### 5.1. Timing and Impact
-- **Always perform this operation during a maintenance window**
-- Domain restart will cause a brief service interruption
-- Active connections will be terminated during the restart
-- Plan for connection re-establishment after restart
-
-### 5.2. Best Practices
-- Document the original certificate order before making changes
-- Test the new certificate order in a non-production environment first
-- Verify SSL/TLS connections work correctly after reordering
-- Keep a backup of the configuration file before editing
-
-### 5.3. Troubleshooting
-
-If certificates don't appear in the expected order after restart:
-1. Verify the configuration file was saved correctly
-2. Check for syntax errors in the valcred configuration block
-3. Review domain logs for any configuration errors during restart
-4. Ensure the domain restart completed successfully
-
-## 6. Alternative: Using CLI
-
-You can also perform this operation using the DataPower CLI:
+The CLI does it without the file manager, which is easier if you're already in a terminal. Remove the certificates first, then add them back in the order you want.
 
 ```bash
 # Enter configuration mode
@@ -204,20 +146,21 @@ write memory
 restart domain [domain-name]
 ```
 
-## 7. Conclusion
+## 7. When the order comes back wrong
 
-Reordering certificates in a DataPower valcred is a straightforward process that involves editing the domain configuration file and restarting the domain. While the process is simple, it's important to plan for the service interruption and verify the changes take effect correctly.
+Four things cause it, and three of them look identical from the WebGUI.
 
-Remember to always:
-- Perform changes during maintenance windows
-- Document your changes
-- Test in non-production environments first
-- Verify SSL/TLS functionality after changes
+The config was saved to a different domain than the one you restarted, and since DataPower keeps a config file per domain, editing the wrong one changes nothing.
 
-## 8. Related Resources
+The file has a syntax error in the block. The domain falls back to its last good configuration on restart, so the old order comes back and the log is the only place that tells you why.
 
-**Useful Links:**
-* [IBM DataPower Gateway Documentation](https://www.ibm.com/docs/en/datapower-gateway)
-* [DataPower Crypto Configuration](https://www.ibm.com/docs/en/datapower-gateway/10.0.x?topic=configuration-crypto)
-* [SSL/TLS Certificate Management in DataPower](https://www.ibm.com/docs/en/datapower-gateway/10.0.x?topic=certificates-managing)
+The restart didn't finish, so check for configuration errors in the domain log before you conclude the edit failed.
 
+The object is a different valcred than you think it is, usually an object with the same name in another domain. `valcred "test"` exists in every domain that defines one.
+
+## Related posts
+
+- [Global disabling of Certificate Expiry validation](/datapower/2022/10/19/DataPowerCertValidation.html). What happens to a gateway when individual certificates expire, which is the other certificate problem people hit in the same week.
+- [DataPower webgui ssl server profile gives 'certificate unknown'](/apiconnect/2019/09/11/DPSSLERROR.html). A valcred in the wrong order looks a lot like this error, and this post is how I'd rule that out.
+- [Configuring TLS Client Profiles in DataPower CLI](/datapower/2026/03/10/datapower-tls-client-profile-cli.html). The other half of a TLS profile, and the same CLI shape.
+- [Setting SSL Cipher Priority Order in API Connect](/datapower/2026/12/13/setting-ssl-cipher-priority.html). Same idea one layer up, ordering what gets negotiated rather than what gets trusted.

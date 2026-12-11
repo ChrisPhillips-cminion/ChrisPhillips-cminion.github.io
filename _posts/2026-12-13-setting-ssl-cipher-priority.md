@@ -4,33 +4,26 @@ date: 2026-12-13 00:00:00
 categories: APIConnect
 title: "Setting SSL Cipher Priority Order in API Connect"
 author: [ "ChrisPhillips","PankajGirdhar","NickCoble"]
-description: "Configure SSL/TLS cipher priority order in IBM API Connect using gateway extensions. Control cipher suite preferences, enforce security standards, and optimize TLS handshakes."
+description: "There's no field for cipher order in API Manager, so it goes in a gateway extension. One JSON file plus a manifest, the three scopes that decide what it hits, and how to prove the gateway took it."
 tags: [APIConnect, SSL, TLS, Security, Ciphers, DataPower, Gateway Extension, Cryptography]
 ---
 
-Configuring the SSL cipher priority order is a critical security requirement when API Connect needs to enforce specific cryptographic standards for TLS connections. This allows you to control which cipher suites are preferred during SSL/TLS handshakes with downstream services.
+There's no field for cipher order in API Manager, so the order has to go in a gateway extension, and the one I use is a single JSON file plus a manifest.
 
 <!--more-->
 
-This requires a gateway extension to configure, regardless of the form factor of your API Gateway. 
+A Gateway extension is made up of a manifest, and the files needed for the config work, which in this case is a single gwd_extension json file. The `gwd_extension` type was introduced in API Connect 10.5.0.5 and 10.5.4, and lets you customize the DataPower objects created by the API Connect Gateway Service using the same object names you see in API Manager. Each customization is just an array of standard DataPower CLI commands. For a full explanation of how these extensions and their scoping rules work, see Charles Coble's post [What is a gwd_extension?](https://community.ibm.com/community/user/blogs/charles-coble/2025/01/14/what-is-a-gwd-extension).
 
-A Gateway extension is made up of a manifest, and the files needed for the config work. In this case it is a single gwd_extension json file. The `gwd_extension` type was introduced in API Connect 10.5.0.5 and 10.5.4, and lets you customize the DataPower objects created by the API Connect Gateway Service using the same object names you see in API Manager. Each customization is just an array of standard DataPower CLI commands. For a full explanation of how these extensions and their scoping rules work, see Charles Coble's post [What is a gwd_extension?](https://community.ibm.com/community/user/blogs/charles-coble/2025/01/14/what-is-a-gwd-extension).
+## 1. What the cipher order controls
 
-## 1. Understanding SSL Cipher Priority
+The order decides which suites the gateway offers first. Whether that settles the negotiation depends on the peer, because anything with its own preference can pick a suite further down your list. What the order does guarantee is that nothing outside your list gets offered at all, and that's the part the compliance questions are actually about.
 
-The SSL cipher priority order determines which cipher suites are offered and preferred during TLS negotiation. By setting a specific priority order, you can:
+Keeping the list short is the point of doing this. Four suites you can name beat a default set you can't.
 
-- Enforce stronger encryption algorithms
-- Disable weak or deprecated ciphers
-- Comply with security policies and standards (PCI-DSS, FIPS, etc.)
-- Optimize performance by prioritizing faster cipher suites
-- Ensure compatibility with specific downstream systems
+## 2. Write the extension file
 
-## 2. Configuration Steps
+The extension is one file, `gwd.ssl-cipher.json`, and it looks like this.
 
-### Step 1: Create the Gateway Extension File
-
-**gwd.ssl-cipher.json**
 ```json
 {
    "tls-client":{
@@ -53,9 +46,9 @@ The SSL cipher priority order determines which cipher suites are offered and pre
 
 ```
 
-### Understanding the Configuration
+## 3. Choose the scope
 
-**Important:** The `"_global"` scope applies these settings to **ALL TLS client profiles** in the API Gateway. To target specific TLS client profiles instead, there are two options depending on your goal:
+`"_global"` is the widest scope, and it's the one above. It applies the profile to every TLS client profile in the gateway service. Two narrower scopes exist, and both identify a profile by the name and version API Manager shows you, so `my-tls-profileV1.0.0` rather than the object's internal name.
 
 | Scope | Applies to |
 |-------|------------|
@@ -63,9 +56,10 @@ The SSL cipher priority order determines which cipher suites are offered and pre
 | `"_global"` → `"_instance"` | A **global instance**: every TLS profile with a matching name and version, regardless of which org or catalog it is in |
 | `"_instance"` | A single TLS profile instance, in a specific provider organization and catalog |
 
-Customizations are applied from least specific to most specific scope, and the profile is always identified by its name and version as shown in API Manager (e.g. `my-tls-profileV1.0.0`).
+Customizations are applied from least specific to most specific scope.
 
-**Example for a global instance** - overrides every instance of the `x2020_x2020_tlsp-analytics-ingestion-defaultV1.0.0` profile (matched by name and version), regardless of which org or catalog it is used in:
+A global instance overrides every copy of a profile with that name and version, wherever it's used, whether that's in one org or twenty.
+
 ```json
 {
    "tls-client":{
@@ -84,7 +78,8 @@ Customizations are applied from least specific to most specific scope, and the p
 }
 ```
 
-**Example for a single instance** - overrides only the `my-tls-profileV1.0.0` profile in the `my-org` provider organization and `my-catalog` catalog:
+A single instance touches one profile in one org and one catalog, and nothing else.
+
 ```json
 {
    "tls-client":{
@@ -105,27 +100,18 @@ Customizations are applied from least specific to most specific scope, and the p
 }
 ```
 
-There are additional scopes available for `tls-client` objects (such as `_organization._instance` and `_catalog`), as well as an `@exclusive` attribute that stops a scope from inheriting customizations from broader scopes. See [What is a gwd_extension?](https://community.ibm.com/community/user/blogs/charles-coble/2025/01/14/what-is-a-gwd-extension) for the full details.
+That isn't the whole set, because `tls-client` objects also take `_organization._instance` and `_catalog`, plus an `@exclusive` attribute that stops a scope inheriting customizations from the broader ones. Charles Coble's post [What is a gwd_extension?](https://community.ibm.com/community/user/blogs/charles-coble/2025/01/14/what-is-a-gwd-extension) has the full list.
 
-In the Step 1 sample we are overriding the SSL client configuration for every TLS client profile in the API Gateway. The configuration sets:
+## 4. Read the profile lines
 
-- **Protocols**: Both TLS 1.2 and TLS 1.3 are enabled
-- **Cipher Priority Order**: The ciphers are listed in **strict priority order**. The gateway will:
-  1. **Only offer the ciphers listed** (no other ciphers will be available)
-  2. **Prefer ciphers in the order specified** (top to bottom)
-  3. First cipher listed (AES_256_GCM_SHA384) has highest priority
-  4. Last cipher listed (AES_128_CCM_8_SHA256) has lowest priority
-- **Elliptic Curve Configuration**: Disables auto-negotiation and explicitly sets secp256r1 and secp384r1 curves in priority order
+The lines run in order, and the first one resets the object. `"no ciphers"` drops whatever the gateway service configured, then each `ciphers` line adds one suite, and the order you add them in is the order they're offered. `"no curves"` does the same job for the elliptic curves before `secp256r1` and `secp384r1` go back in.
 
-**Key Behavior:**
-- `"no ciphers"` - Clears all existing cipher configurations
-- `"ciphers AES_256_GCM_SHA384"` - Adds this cipher with highest priority
-- Each subsequent `"ciphers"` line adds the cipher in descending priority order
-- **Only the 4 ciphers listed will be available** - all others are disabled
+So the four suites in the sample are the only four this gateway will offer. AES_256_GCM_SHA384 is first and AES_128_CCM_8_SHA256 is last, and the rest sit between them in the order written. `protocols TLSv1d2+TLSv1d3` holds it to TLS 1.2 and 1.3, and `disable-renegotiation off` leaves renegotiation available. The profile object itself is documented [here](https://www.ibm.com/docs/en/datapower-gateway).
 
-### Step 2: Create the Manifest File
+## 5. Write the manifest
 
-**manifest.json**
+The manifest names the file and tells API Connect what to do with it.
+
 ```json
 {
 	"extension": {
@@ -140,37 +126,29 @@ In the Step 1 sample we are overriding the SSL client configuration for every TL
 }
 ```
 
-The sample manifest simply references the other file that we need in this sample. The `deploy` property can be set to `immediate` or `deferred`; deferred customizations are only applied when the apic-gw-service is restarted. If you are doing anything more complex then you may need to add additional properties here. It is recommended that you build on the existing one if you are already using one.
+`deploy` is either `immediate` or `deferred`. Deferred waits for a restart of apic-gw-service, immediate applies when the extension loads. Anything more complex than one file needs more properties here, so if you already have a manifest, build on it rather than writing a second one.
 
-### Step 3: Package and Deploy
+## 6. Zip it and deploy
 
-Then put both files into a zip and you have your gateway extension. This can be loaded via the Cloud Manager into an API Gateway service.
+Put both files in one zip, which is your gateway extension, then load it through Cloud Manager against the API Gateway service.
 
 ![](/images/gwx.png)
-### Step 4: Verify Configuration
 
-Now if you check in the DataPower you can see the SSL client cipher configuration is correctly set.   
+## 7. Check that it took
 
-You can verify the configuration by:
+Open the gateway domain in DataPower and look at the SSL client profile. The cipher list should match the extension, in the same order, with nothing added.
 
-1. **Checking DataPower Configuration**:
-   - Navigate to the API Gateway domain
-   - Check the SSL Client Profile settings
-   - Verify the cipher string matches your configuration
+From outside, ask the endpoint what it can negotiate.
 
-2. **Testing with OpenSSL**:
-   ```bash
-   openssl s_client -connect your-api-endpoint:443 -tls1_2 -cipher 'ECDHE-RSA-AES256-GCM-SHA384'
-   ```
+```bash
+openssl s_client -connect your-api-endpoint:443 -tls1_2 -cipher 'ECDHE-RSA-AES256-GCM-SHA384'
+```
 
-3. **Reviewing Connection Logs**:
-   - Check DataPower logs for SSL handshake details
-   - Verify the negotiated cipher suite matches your priority order
+If that handshake fails, the suite isn't in the list, which is the quickest proof that the extension applied. It fails for other reasons too, so read the handshake detail in the domain log before changing the file. The cipher names in the extension are DataPower's and the ones on the command line are OpenSSL's, which are listed [here](https://www.openssl.org/docs/man1.1.1/man1/ciphers.html), and they don't always look the same.
 
+## Related posts
 
-## 3. Additional Resources
-
-- [What is a gwd_extension? (Charles Coble, IBM Community)](https://community.ibm.com/community/user/blogs/charles-coble/2025/01/14/what-is-a-gwd-extension)
-- [DataPower SSL Configuration Guide](https://www.ibm.com/docs/en/datapower-gateway)
-- [OpenSSL Cipher Suite Names](https://www.openssl.org/docs/man1.1.1/man1/ciphers.html)
-
+- [Reordering certificates in a DataPower valcred](/datapower/2026/12/12/reordering-certificates-datapower-valcred.html). The same ordering problem one layer down, where the truststore decides what's trusted rather than what's negotiated.
+- [Configuring TLS Client Profiles in DataPower CLI](/datapower/2026/03/10/datapower-tls-client-profile-cli.html). The object these extension lines write to, done by hand.
+- [Debugging SSL Connection Problems](/apiconnect/2019/09/25/APIConnectSSL.html). What to do when the handshake fails and the log isn't telling you why.
+- [Global disabling of Certificate Expiry validation](/datapower/2022/10/19/DataPowerCertValidation.html). Certificates rather than ciphers, but the same short list of things that break a TLS connection.
