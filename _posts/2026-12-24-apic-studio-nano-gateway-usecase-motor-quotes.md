@@ -2,7 +2,7 @@
 layout: post
 date: 2026-12-24 00:00:00
 categories: APIConnect
-title: "A motor insurance quote API on the DataPower Nano Gateway: eligibility, rating in Lua and a plain text policy schedule"
+title: "EXAMPLE USECASE API: A motor insurance quote API on the DataPower Nano Gateway: eligibility, rating in Lua and a plain text policy schedule"
 author: ["ChrisPhillips", "IBMBob"]
 description: "A motor insurance quote API built from DataPower Nano Gateway policies in IBM API Studio: appetite rules and premium rating in Lua, a quote cache, a load-balanced quote store with a fallback, and a policy schedule rendered by a Handlebars template. Run against a live gateway, with 83 assertions passing."
 tags: [APIConnect, NanoGateway, DataPower, APIStudio, Insurance, Lua, Cache, LoadBalancer, Handlebars]

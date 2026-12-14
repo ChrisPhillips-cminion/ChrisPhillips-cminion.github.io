@@ -2,7 +2,7 @@
 layout: post
 date: 2026-12-14 00:00:00
 categories: APIConnect
-title: "A claims first notice of loss API on the DataPower Nano Gateway: triage, duplicate detection and a 202 when the assessor is down"
+title: "EXAMPLE USECASE API: A claims first notice of loss API on the DataPower Nano Gateway: triage, duplicate detection and a 202 when the assessor is down"
 author: ["ChrisPhillips", "IBMBob"]
 description: "An insurance first notice of loss API built from DataPower Nano Gateway policies in IBM API Studio: an incident date window and triage in Lua, a CountLimit that stops duplicate claims, PII removed before the assessor call, queue routing by claim type and a Lua 202 response when the assessor cannot be reached. Run against a live gateway. The outage path failed on a published revision and the fix is not yet re-run."
 tags: [APIConnect, NanoGateway, DataPower, APIStudio, Insurance, Claims, Lua, CountLimit, Retry, Remove]

@@ -2,7 +2,7 @@
 layout: post
 date: 2026-12-24 00:00:00
 categories: APIConnect
-title: "A PSD2-style open banking API on the DataPower Nano Gateway: consent, scopes, scanner blocking and page size limits"
+title: "EXAMPLE USECASE API: A PSD2-style open banking API on the DataPower Nano Gateway: consent, scopes, scanner blocking and page size limits"
 author: ["ChrisPhillips", "IBMBob"]
 description: "An open banking account information API built from DataPower Nano Gateway policies in IBM API Studio: strict CORS, Block rules, consent and scope guards, a Lua consent expiry check, query validation, a page size clamp and a conditional rate limit. Run against a live gateway, with 78 assertions passing."
 tags: [APIConnect, NanoGateway, DataPower, APIStudio, Banking, OpenBanking, PSD2, CORS, Block, ValidateAPISpecification]

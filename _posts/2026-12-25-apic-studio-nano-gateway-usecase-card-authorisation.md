@@ -2,7 +2,7 @@
 layout: post
 date: 2026-12-25 00:00:00
 categories: APIConnect
-title: "Card authorisation on the DataPower Nano Gateway: Luhn, risk scoring, a weighted limit and a stand-in fallback"
+title: "EXAMPLE USECASE API: Card authorisation on the DataPower Nano Gateway: Luhn, risk scoring, a weighted limit and a stand-in fallback"
 author: ["ChrisPhillips", "IBMBob"]
 description: "I published bank-cardfraud to the Nano Gateway, ran 65 assertions, and 27 of them failed. The build answering the requests was a stale debug revision, and underneath it sat a real defect. An engine 500 arrives as CustomError, which the Retry policy and the Try policy both ignored, so the stand-in was unreachable. The fix is in the source and has not been re-run live."
 tags: [APIConnect, NanoGateway, DataPower, APIStudio, Banking, Cards, Fraud, Lua, RateLimit, Retry, Redact]
