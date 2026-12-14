@@ -3,15 +3,12 @@ layout: post
 date: 2026-12-16 00:00:00
 categories: APIConnect
 title: "Control flow policies in API Studio for the DataPower Nano Gateway: If, Throw, Return, Try, Or and Block"
-author: ["ChrisPhillips", "IBMBob"]
-description: "Worked examples of the DataPower Nano Gateway control flow policies in IBM API Studio, with the code view YAML and the real response: If, Throw with a custom status, Return, Try with catch and finally, Or fallback, and Block."
+author: ["ChrisPhillips", "IBMBob", "VigneshLoganathan"]
+description: "Worked examples of the DataPower Nano Gateway control flow policies in IBM API Studio, with the code view YAML and the real response: If, Throw with a custom status, Return, Try with catch and finally, Block, and the Or policy that API Studio does not support."
 tags: [APIConnect, NanoGateway, DataPower, APIStudio, If, Throw, Return, Try, Or, Block]
-draft: true
-sitemap: false
-scheduled: 2026-12-16
 ---
 
-Six policies decide what happens when an assembly is not a straight line: `If`, `Throw`, `Return`, `Try`, `Or` and `Block`. This post runs each one against a real gateway, with the YAML from API Studio code view and the response that came back.
+Six policies decide what happens when an assembly is not a straight line: `If`, `Throw`, `Return`, `Try`, `Or` and `Block`. Five of them run below against a real gateway, with the YAML from API Studio code view and the response that came back. `Or` is the exception: it is not supported in API Studio, so its section is reference material rather than a Studio walkthrough.
 
 <!--more-->
 
@@ -45,7 +42,7 @@ Which policy for which job:
 | Fail with a status and body you choose | `Throw` | That status and body |
 | Stop early with a success | `Return` | The response built so far |
 | Recover from a failure | `Try` | The response from the `catch` block |
-| Try a second option | `Or` | The first option that succeeds |
+| Try a second option | `Or` — not supported in API Studio | The first option that succeeds |
 | Reject an attacker | `Block` | `403`, no backend call |
 
 ## 2. Example 1: If
@@ -141,6 +138,8 @@ The condition was false, so the block did not run and `guarded` is `false`. Noth
 ## 3. Example 2: Throw
 
 `Throw` ends the assembly with an error you define. `CustomError` takes a status and a message. The message becomes the response body.
+
+Custom errors are one choice. `Throw` also supports the built-in error types — `BadRequestError`, `ConnectionError`, `LimitExceededError` and `ValidationError` — alongside `CustomError`. `ConnectionError` appears again in the `Or` example below.
 
 ```yaml
 kind: Throw
@@ -279,7 +278,9 @@ Without `skip`:
 
 With `skip=true` the first `set` wrote its body, `Return` stopped the assembly and the normal `set` never ran. This is how a cache hit, a health probe or a deprecation notice answers without going further.
 
-`level: 2` was used here, with the `Return` sitting inside an `If` inside the operation switch case, and it ended the whole request.
+The `level` property tells the gateway how many nested execution blocks or scopes to exit when the `Return` fires. `level: 2` was used here, with the `Return` sitting inside an `If` inside the operation switch case, and it ended the whole request. `level: -1` exits all of them, however deeply nested the `Return` sits, so it is the safe choice when you do not want to count scopes.
+
+This is how a cache hit, a health probe or a deprecation notice answers without going further.
 
 ## 5. Example 4: Try, catch and finally
 
@@ -360,13 +361,23 @@ HTTP/2 200
 {"recovered":true,"caught":"CustomError","finallyRan":true}
 ```
 
-The caller got `200`, not the `503`. `errors` lists the error types to handle.
+The caller got `200`, not the `503`. `errors` lists the error types to handle, and it can list several. A `catch` that listens for `NotFoundError`, `ForbiddenError` and `CustomError` runs when any one of them is thrown:
+
+```yaml
+catch:
+  - errors:
+      - NotFoundError
+      - ForbiddenError
+      - CustomError
+    execute:
+      - $ref: nanogw-policy-samples:nano-flow-set-recovered:1.0.0
+```
 
 I used the `finally` block for bookkeeping only.
 
-## 6. Example 5: Or
+## 6. Example 5: Or (not supported in API Studio)
 
-`Or` runs its options in order and keeps the first one that does not fail. Each option is a list of policies, so an option can be a small assembly.
+The `Or` policy is not supported in API Studio. There is no `Or` in the policy palette and no form for it, so it cannot be built the way the other policies in this post were. The YAML below is the policy shape, for reference: `Or` runs its options in order and keeps the first one that does not fail. Each option is a list of policies, so an option can be a small assembly.
 
 ```yaml
 kind: Or
@@ -415,11 +426,11 @@ HTTP/2 200
 
 The `source` and `attempts` values are written by the second `set`. `Or` does not tell you which option won. Record that in the options themselves if you need it.
 
-Use `Or` to choose between equivalent sources, like two backends. If you need to handle the failure itself, use `Try`.
+Use `Or` to choose between equivalent sources, like two backends. Until API Studio supports it, `Try` is the in-Studio answer when a policy might fail: catch the error and serve the alternative from the `catch` block.
 
 ## 7. Example 6: Block
 
-`Block` filters out attackers.
+`Block` filters traffic before it reaches your policies. It can match on `ip`, `header`, `queryParam` or `cookie`, and each filter can be an `allowList` or a `denyList`.
 
 ```yaml
 kind: Block
@@ -461,12 +472,14 @@ HTTP/2 200
 
 The attacker gets a bare `Forbidden`. There is no JSON body and nothing to say which rule matched. The backend is never reached. `Block` only protects what comes after it in the sequence, so put it first.
 
+The example denies one header value. The same choice of list applies across IPs, headers, query parameters and cookies: an `allowList` is positive security, only the listed values pass, while a `denyList` is negative security, the listed values are rejected and everything else passes.
+
 ## Summary
 
 - `If` has no else. A skipped block raises no error and anything after it still runs.
-- `Throw` gives the client a specific status and body. `Return` ends the assembly with a success.
-- `Try` handles a failure. `Or` takes the first option that works.
-- Put `Block` first in the sequence.
+- `Throw` gives the client a specific status and body, with custom or built-in error types. `Return` ends the assembly with a success, and `level` sets how many scopes it exits, `-1` for all of them.
+- `Try` handles a failure, and one `catch` can listen for several error types. `Or` takes the first option that works, but it is not supported in API Studio.
+- `Block` filters ip, header, queryParam or cookie, as an allowlist or a denylist. Put it first in the sequence.
 
 ## The code
 
