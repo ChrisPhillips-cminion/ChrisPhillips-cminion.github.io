@@ -6,9 +6,6 @@ title: "Control flow policies in API Studio for the DataPower Nano Gateway: If, 
 author: ["ChrisPhillips", "IBMBob", "VigneshLoganathan"]
 description: "Worked examples of the DataPower Nano Gateway control flow policies in IBM API Studio, with the code view YAML and the real response: If, Throw with a custom status, Return, Try with catch and finally, Block, and the Or policy that API Studio does not support."
 tags: [APIConnect, NanoGateway, DataPower, APIStudio, If, Throw, Return, Try, Or, Block]
-draft: true
-sitemap: false
-scheduled: 2026-12-16
 ---
 
 Six policies decide what happens when an assembly is not a straight line: `If`, `Throw`, `Return`, `Try`, `Or` and `Block`. Five of them run below against a real gateway, with the YAML from API Studio code view and the response that came back. `Or` is the exception: it is not supported in API Studio, so its section is reference material rather than a Studio walkthrough.
