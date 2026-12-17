@@ -2,7 +2,7 @@
 layout: post
 date: 2026-12-17 00:00:00
 categories: APIConnect
-title: "The switch policy in API Studio for the DataPower Nano Gateway: worked examples"
+title: "Operation Switch and Switch in API Studio for the DataPower Nano Gateway: Worked Examples"
 author: ["ChrisPhillips", "IBMBob"]
 description: "How the DataPower Nano Gateway switch policy picks a branch in IBM API Studio. Seven worked examples with the code view YAML and the real response: query parameters, first match, numbers, strings, headers, path parameters and nested switches."
 tags: [APIConnect, NanoGateway, DataPower, APIStudio, Switch, JSONata]
@@ -64,7 +64,16 @@ The policy sequence extracts client credentials, authenticates, authorises, sets
 
 *The canvas view above is cut off at the bottom because the flow is tall.*
 
-`OperationSwitch` chooses by path and verb. `Switch` takes a JSONata condition. I use `OperationSwitch` at the top and `Switch` inside each operation:
+`OperationSwitch` chooses by path and verb. `Switch` takes a JSONata condition. I use `OperationSwitch` at the top and `Switch` inside each operation.
+
+Unlike the `Switch` policy, the `OperationSwitch` policy supports only four types of conditions:
+
+- Verb
+- Path
+- Operation ID
+- Verb and Path
+
+The examples in this post demonstrate only the Verb and Path condition type; the other `OperationSwitch` condition types are not covered here. The top-level policy looks like this:
 
 ```yaml
 kind: OperationSwitch
