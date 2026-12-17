@@ -3,7 +3,7 @@ layout: post
 date: 2026-12-27 00:00:00
 categories: OpenShift
 title: "FIO storage testing in OpenShift: a ConfigMap, a PVC and an indexed Job"
-author: ["ChrisPhillips"]
+author: ["ChrisPhillips", "IBMBob"]
 description: "How to run fio storage benchmarks inside OpenShift with plain oc commands: a ConfigMap for the job file, a PVC from the storage class under test, and an indexed Job running unprivileged pods. Covers single-client numbers, multi-pod scaling against a shared volume, and apples-to-apples comparisons between storage classes."
 tags: [OpenShift, Kubernetes, fio, Storage, Benchmarking, PVC, CSI, ConfigMap, Jobs]
 draft: true
