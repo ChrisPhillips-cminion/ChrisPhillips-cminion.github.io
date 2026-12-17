@@ -4,37 +4,31 @@ date: 2026-12-27 00:00:00
 categories: OpenShift
 title: "FIO storage testing in OpenShift: a ConfigMap, a PVC and an indexed Job"
 author: ["ChrisPhillips", "IBMBob"]
-description: "How to run fio storage benchmarks inside OpenShift with plain oc commands: a ConfigMap for the job file, a PVC from the storage class under test, and an indexed Job running unprivileged pods. Covers single-client numbers, multi-pod scaling against a shared volume, and apples-to-apples comparisons between storage classes."
+description: "One IOPS figure tells you nothing about how many clients produced it, and an immutable worker gives you nowhere to run fio. A ConfigMap, a PVC from the class under test and an indexed Job pull IOPS, bandwidth and p99 out of a pod."
 tags: [OpenShift, Kubernetes, fio, Storage, Benchmarking, PVC, CSI, ConfigMap, Jobs]
 draft: true
 sitemap: false
 scheduled: 2026-12-27
 ---
 
-You've got a storage class in your OpenShift cluster and you want to know what it can actually do. The tool for that is `fio` (Flexible I/O Tester) — but if your workers run an immutable OS, you can't just SSH in and run it against a mount point. The good news: you don't need to. Running fio *inside a pod* is arguably better anyway, because a pod sees your storage exactly the way your real workloads do — same CSI driver, same mount path, same network, same security context.
+A storage class arrives with one IOPS number and no note of how many clients were behind it. If your workers run an immutable OS there is no mount point to SSH into and no fio to run either.
 
 <!--more-->
+
+Running fio inside a pod measures storage the way your real workloads see it. Same CSI driver, same mount path, same security context, and it fits inside OpenShift's restricted context with no extra privilege.
 
 * TOC
 {:toc}
 
-This post walks through the whole thing with plain `oc` commands: a config file, a PVC, a Job, and how to read the results. No operators, no privileged pods, no extra tooling.
+Everything below is plain `oc`. No operator, no privileged pod, no tooling installed on the node.
 
-## The moving parts
+## 1. Three objects and nothing else
 
-There are only three:
+A ConfigMap holding the fio job file, a PersistentVolumeClaim from the class under test, and a Job that mounts both and runs fio. Scaling out to several clients and collecting the results are variations on those three.
 
-1. **A ConfigMap** holding your fio job file. This is where you put your fio config — here is an example (we'll dissect it below).
-2. **A PersistentVolumeClaim** from the storage class you want to test.
-3. **A Job** that mounts both and runs `fio`.
+## 2. The job file in a ConfigMap
 
-Everything else — scaling to multiple pods, collecting results — is a variation on those three.
-
-## Step 1: Put your fio config in a ConfigMap
-
-The fio job file is plain text, so it lives naturally in a ConfigMap. Mounting it read-only into the pod keeps it immutable and identical across every run, which matters when you're comparing results later.
-
-Here's an example config. It's a fairly typical "give me the headline numbers" profile: 4k random I/O for IOPS, 128k random I/O for bandwidth, and a mixed read/write job in between.
+fio config is plain text, so a ConfigMap holds it, mounted read-only so every run uses the identical file. That matters more than it sounds, because a diff in the job file is the fastest explanation of a diff in the numbers.
 
 ```ini
 [global]
@@ -103,18 +97,11 @@ clat_percentiles=1
 percentile_list=50:90:95:99
 ```
 
-A few knobs worth understanding before you run it:
+`direct=1` bypasses the page cache, and without it you're benchmarking RAM. `ioengine=libaio` is the asynchronous path, the usual partner to `direct=1`. `iodepth=64` keeps 64 I/Os in flight, because arrays like a queue and a depth-1 stream makes anything look slow. `time_based` with `ramp_time` and `runtime` fixes each job at 30 seconds and discards the first five while caches settle. `size` has to exceed every cache between the pod and the disks, or the reads come back as cache numbers. `unlink=1` deletes the test files at the end.
 
-- **`direct=1`** — bypass the page cache. Without this you're benchmarking RAM, not storage.
-- **`ioengine=libaio`** — Linux native asynchronous I/O; the standard choice with `direct=1`.
-- **`iodepth=64`** — how many I/Os are in flight at once. Storage arrays like queues; a single depth-1 request stream will make almost anything look slow.
-- **`time_based` + `ramp_time` + `runtime`** — run for a fixed duration, discarding the first few seconds while everything warms up (caches, connections, scheduler).
-- **`size`** — how much data each job works over. Make it bigger than any cache between the pod and the disks, or your read numbers will be cache numbers.
-- **`unlink=1`** — clean up the test files when the job finishes.
+`stonewall` is the one that catches people. Without it fio starts all five jobs at once, so each number is measured while the other four compete for the same volume. That is a decent mixed-load test, and it is **not comparable** to a published single-workload figure. Add `stonewall` per job, or run one job file per workload.
 
-**One caveat that surprises people:** fio starts *all* the jobs in the file at the same time unless you set `stonewall`. The config above runs all five jobs concurrently, so each number is measured while the other four compete for the same volume. That's a perfectly good "realistic mixed load" test — but it means the numbers are **not** comparable to published single-workload benchmarks. If you want isolated per-workload figures, add `stonewall` to each job (or run one job file per workload).
-
-Now put it in a ConfigMap:
+Wrap it in a ConfigMap.
 
 ```yaml
 apiVersion: v1
@@ -131,9 +118,9 @@ data:
 oc apply -f fio-config.yaml
 ```
 
-## Step 2: Create the PVC
+## 3. A claim against the class under test
 
-Nothing exotic — just a claim against the storage class you're testing:
+Nothing exotic in the PVC.
 
 ```yaml
 apiVersion: v1
@@ -150,11 +137,9 @@ spec:
       storage: 100Gi
 ```
 
-Size it generously: fio pre-allocates its working files (`size` per job), and if the volume fills up mid-run your write numbers become garbage.
+Size it generously. fio pre-allocates its working files at `size` per job, and a volume that fills mid-run turns write numbers into garbage.
 
-## Step 3: The Job
-
-Here's a single-pod Job. It mounts the ConfigMap at `/etc/fio`, the PVC at `/data`, and runs fio with the config unchanged:
+## 4. The Job, and the wrapper that rewrites directory=
 
 ```yaml
 apiVersion: batch/v1
@@ -199,24 +184,24 @@ spec:
             name: fio-config
 ```
 
-Notes on the details:
+Any maintained image with fio in it works, and none of the run needs extra privilege, so the restricted context is fine. Pin the image by digest rather than `:latest`, because a fio version that changes between runs is a variable you didn't mean to add. I tried building one in the in-cluster registry first. Missing packages and build environments without the right repos enabled made a prebuilt image less pain.
 
-- **The image.** Use any maintained container image that contains fio — there are several prebuilt ones on public registries, and the whole test runs fine under OpenShift's restricted security context with no extra privileges. Pin the image by digest rather than `:latest` so the fio version can't change between runs. (I tried building an fio image in the in-cluster registry first; between missing packages and build environments without the right repos enabled, a prebuilt image is much less pain.)
-- **`backoffLimit: 0`** — if the job fails, fail loudly. A flapping fio pod quietly retrying will confuse your results.
-- **The per-pod directory trick.** The wrapper script rewrites `directory=` in the config to `/data/pod-<index>` before running. This keeps the ConfigMap itself untouched, and it's what makes the multi-pod version below safe: without it, several pods would use identical file names on the same volume and delete each other's files (`unlink=1` is a party crasher). `JOB_COMPLETION_INDEX` is provided automatically because the Job is `completionMode: Indexed`.
-- **If your storage needs a group ID.** Some CSI drivers provision volumes owned by a specific GID rather than the pod's own UID. If the first run dies with `mkdir: ... Permission denied`, that's your problem, and the fix is one line in the pod spec:
+`backoffLimit: 0` makes the Job fail loudly instead of quietly retrying a flapping pod and confusing the results.
 
-  ```yaml
-  spec:
-    template:
-      spec:
-        securityContext:
-          supplementalGroups: [<the-gid>]
-  ```
+The wrapper script rewrites `directory=` to `/data/pod-${JOB_COMPLETION_INDEX}` before fio starts. That leaves the ConfigMap untouched and gives each pod its own directory on the shared volume. Without it several pods write identical file names and delete each other's files, because `unlink=1` is a party crasher. `JOB_COMPLETION_INDEX` arrives on its own because the Job is `completionMode: Indexed`.
+Some CSI drivers provision a volume owned by a group ID rather than the pod's own UID. If the first run dies on `mkdir: Permission denied`, that is the cause, and the fix is one field.
 
-  The subtle part: a namespace's security constraints may *permit* a supplemental group without pods *having* it. Permission to use the group and membership of the group are two different things, and the error message looks like a storage problem when it's really a pod-spec problem.
+```yaml
+spec:
+  template:
+    spec:
+      securityContext:
+        supplementalGroups: [<the-gid>]
+```
 
-## Step 4: Run it and collect the results
+What makes that confusing is a namespace security constraint permitting a supplemental group without the pods having it. Permission to use a group and membership of it are separate things, and the error reads like a storage fault.
+
+## 5. Getting the numbers out of the log
 
 ```bash
 oc apply -f fio-job.yaml
@@ -224,19 +209,15 @@ oc get pods -n fio-test -l app=fio-run -o wide   # watch it go Running -> Comple
 oc logs -n fio-test job/fio-run                   # full fio output
 ```
 
-Save the log per run — you'll want to compare later:
+Save each run to a file, because the comparison later is the point.
 
 ```bash
 oc logs -n fio-test job/fio-run > results/run1.log
 ```
 
-The three numbers worth pulling out of the noise, per job and per direction:
+Three numbers are worth pulling per job and per direction. IOPS is the small-block rate, bandwidth in MiB/s is the large-block rate, and p99 completion latency is how bad the worst 1% of requests were. That last one usually predicts whether an application stays happy.
 
-- **IOPS** — operations per second (the small-block jobs)
-- **Bandwidth** — MiB/s (the large-block jobs)
-- **p99 completion latency** — how bad the worst 1% of requests are; often the number that actually predicts application happiness
-
-A quick extraction one-liner:
+One awk pass gets all three.
 
 ```bash
 awk '/^[a-z_]+: \(groupid/{j=$1}
@@ -244,17 +225,19 @@ awk '/^[a-z_]+: \(groupid/{j=$1}
      /99(\.00)?th=/{print "   p99:", $0}' results/run1.log
 ```
 
-If you're doing this at any scale, add `--output-format=json` to the fio invocation — machine-readable results beat awk archaeology.
+At any scale, `--output-format=json` on the fio call beats awk archaeology.
 
-**Re-running:** a Kubernetes Job is immutable once complete, so to run the same test again you delete the Job first (the PVC stays) and re-apply:
+A Kubernetes Job is immutable once complete, so running it again means deleting it first. The PVC survives.
 
 ```bash
 oc delete job fio-run -n fio-test && oc apply -f fio-job.yaml
 ```
 
-## Step 5: Scale it out with multiple pods
+Every number in this post so far is configuration rather than measurement. I have not run this rig on a cluster and written the results down, so treat the job file as a starting point and your own log as the answer.
 
-A single pod tells you what one client sees. Most interesting storage questions — "does it scale?", "where's the ceiling?" — need several clients hitting the *same* volume at once, ideally from different nodes. That's a small edit to the Job:
+## 6. Several clients on one volume
+
+One pod tells you what one client sees. Questions about scaling and about where the ceiling sits need several clients on the same volume, ideally from different nodes, and that is a small edit to the Job.
 
 ```yaml
 spec:
@@ -278,27 +261,19 @@ spec:
       # ... containers/volumes as before
 ```
 
-What changed:
+Three pods now, handed `JOB_COMPLETION_INDEX` 0, 1 and 2, so each works in its own `pod-<n>` directory on the one volume. The `topologySpreadConstraints` exist because the scheduler will otherwise pile all three onto one node and you'll have tested one client's network path three times. All three mount the **same PVC**, which is the point of the exercise.
 
-- **`completions`/`parallelism: 3`** with **`completionMode: Indexed`** — three pods, each getting `JOB_COMPLETION_INDEX` 0, 1, 2, so each writes to its own `pod-<n>` directory on the shared volume. No file collisions, one job file, one ConfigMap.
-- **`topologySpreadConstraints`** — without it, the scheduler may pile all three pods onto one node and you've tested one client's network path three times. This setting spreads them across hosts.
-- All three pods mount the **same PVC** — that's the point. This is how you test a shared (ReadWriteMany) volume the way a real multi-client workload uses it.
+Collect with `oc logs -l app=fio-run --prefix` and add the per-pod figures up. Compare the total against the single-pod run. If each pod of three still gets the single-pod number, the backend isn't the bottleneck yet and you can keep adding clients. If the per-pod numbers sag as pods are added, that is the shared ceiling.
 
-Collect the logs per pod (`oc logs` on each, or `oc logs -l app=fio-run --prefix`) and sum the IOPS/bandwidth across pods for the aggregate view. Then compare per-pod numbers against the single-pod run: if each pod of three still gets the single-pod figure, the backend isn't the bottleneck yet and you can keep adding clients; if per-pod numbers sag as you add pods, you've found a shared ceiling.
+## 7. Making a comparison that means something
 
-## Step 6: Compare like with like
+A ratio is usually the useful result, not an absolute number. Point the same ConfigMap at a node-local class by changing one line of the PVC and you have a baseline, where shared storage costs some multiple of local. Hold the job file, the run length and the pod count identical and change only the thing under test.
 
-The most useful result of a benchmark is usually a *ratio*, not an absolute number. Run the identical ConfigMap against a different storage class (a node-local one, say, by changing one line in the PVC) and you have a baseline: "shared storage costs us N× versus local." Keep the job file, the run length, and the pod count identical, and only change the thing you're comparing — otherwise you're comparing apples to an orchard.
+Repeat each run two or three times. A single 30-second run is an anecdote, and a spread above a couple of percent is a finding rather than noise. Run one workload for ten minutes as well as 30 seconds; if the two agree, the result isn't an artefact of caches filling, and `runtime` is the only field that changes.
 
-## Step 7: Make the numbers trustworthy
+This rig measures the client side, so all you get is what one pod experienced, not what the array did. A number that looks wrong can be the network, the CSI path or the node, and a pod log won't tell you which.
 
-Things I got wrong or skipped the first time, so you don't have to:
-
-- **Repeat your runs.** One 30-second run is an anecdote. Run it two or three times; if the spread is more than a couple of percent, investigate before publishing anything.
-- **Vary the run length once.** A 30-second run and a 10-minute run that agree tell you the result isn't an artifact of caches filling or queues settling. (Just change `runtime` in the config — everything else stays.)
-- **Beat the caches.** If your working set fits in any cache between the pod and the spinning rust, you're measuring the cache. Size `size=` accordingly.
-- **Know what you're measuring.** This whole setup is a *client-side* view. It tells you what a pod experienced, not what the storage system was doing. If a number looks wrong, the bottleneck could be the network, the CSI path, the node — or none of them. Don't diagnose the array from a pod log alone.
-- **Mind the reclaim policy.** If the storage class uses `Retain`, deleting the PVC does *not* free the space on the backend — someone has to clean that up by hand. Check before you loop a hundred test runs.
+Last, the reclaim policy. On a class using `Retain`, deleting the PVC frees nothing on the backend and somebody clears it up by hand. Check before you loop a hundred runs.
 
 ## Cleanup
 
@@ -309,6 +284,9 @@ oc delete cm/fio-config -n fio-test
 oc delete project fio-test                  # or keep the namespace for the next round
 ```
 
-## Summary
+## Related posts
 
-The entire toolkit is: a ConfigMap with your fio config, a PVC, and an indexed Job whose wrapper script gives each pod its own directory. From those three pieces you get single-client numbers, multi-client scaling on a shared volume, and apples-to-apples comparisons between storage classes — all from inside the cluster, all with unprivileged pods, all reproducible from YAML in git. That last part is the real win: six months from now, "how did we get those numbers?" is answered by a commit hash, not a memory.
+- [Local Storage in Kubernetes, what are the risks regarding HA](/kubernetes/2019/08/04/PersistentStorageInK8sHA.html). Why a node-local class behaves differently when the node disappears, which is the comparison this post keeps asking for.
+- [What is a volume mode?!](/kubernetes/2020/09/10/volumemode.html). Block against filesystem mode, and why it decides whether the PVC mounts where fio expects it.
+- [Kubernetes local disk mount](/apiconnect/2018/05/06/Kubernetes-k8s-Local-Disk-mount.html). The hand-mounted local disk pattern this Job replaces with something reproducible from YAML.
+- [API Connect - Deploying Components to specific Nodes](/apiconnect/2019/11/18/NodeSelector.html). Node selection, for when a topology spread constraint is not the tool you want.
