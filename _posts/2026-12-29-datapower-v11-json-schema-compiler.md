@@ -4,7 +4,7 @@ date: 2026-12-29 00:00:00
 categories: APIConnect
 title: "30 minutes to 600ms: the DataPower v11 JSON Schema compiler, and the line that switches it on"
 author: ["ChrisPhillips", "AdityaPhatak"]
-description: "DataPower v11 ships a new JSON Schema compiler, and on an API whose schemas took 30 minutes to compile we measured the new compiler at 600 milliseconds. That removes the publish outage and the restart penalty in one move. It is switched on by the API definition rather than by gateway configuration: move the API to OpenAPI 3.1 and set jsonSchemaDialect to the JSON Schema 2020-12 URI. The IBM documentation tells you to use http:// in that URI and warns that https:// fails validation; that note is wrong — https:// is the form that works."
+description: "DataPower v11 ships a new JSON Schema compiler, and on an API whose schemas took 30 minutes to compile we measured the new compiler at 600 milliseconds. That removes the publish outage and the restart penalty in one move. It is switched on by the API definition rather than by gateway configuration: move the API to OpenAPI 3.1 and set jsonSchemaDialect to the JSON Schema 2020-12 URI."
 tags: [APIConnect, DataPower, DataPowerv11, OpenAPI, OpenAPI31, JSONSchema, Schema, Validate, Performance, DR]
 draft: true
 sitemap: false
@@ -53,8 +53,6 @@ jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
 
 The DataPower API Gateway honours the `jsonSchemaDialect` property automatically when it is specified in the OpenAPI definition. No gateway-side change, no republish of anything else, no new policy configuration.
 
-***The IBM documentation is wrong about this URI.*** The OpenAPI 3.1 support page tells you to use `http://` in the `jsonSchemaDialect` URL and warns that validation fails if `https://` is used. That is not what happens: we ran the dialect as `https://json-schema.org/draft/2020-12/schema`, the gateway honoured it, and the new compiler did its work. `https://` is also the canonical form of the URI in the JSON Schema specification itself. Use `https://`, and if a validation error ever points you at the dialect line, do not start by hunting for a one-character typo — start by doubting the note in the docs.
-
 You can validate the converted definition locally before you publish it:
 
 ```bash
@@ -63,7 +61,7 @@ apic validate --server local my-api.yaml
 
 ## Which policies benefit
 
-The JSON schema version affects the policies that handle schemas: `gatewayscript`, `set-variable`, `switch`, `json-to-xml`, `xml-to-json`, `parse`, `xslt`, `map` and `validate`. If your 30 minutes was spent in a `validate` policy chewing through a large request or response schema — as ours was — that is exactly the path the new compiler replaces.
+The JSON schema version affects the policies that handle schemas, including `validate`. If your 30 minutes was spent in a `validate` policy chewing through a large request or response schema — as ours was — that is exactly the path the new compiler replaces.
 
 ## What 600 milliseconds changes
 
@@ -142,13 +140,13 @@ If the before numbers on your API look like ours did, the conversion work is a a
 
 ## Summary
 
-DataPower v11 ships a new JSON Schema compiler for JSON Schema 2020-12, and it is selected by the API definition rather than by gateway configuration: `openapi: 3.1.0` plus `jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema` — `https://`, whatever the IBM doc page says about it. On our API the compile went from 30 minutes to 600 ms, which retires both workarounds from the earlier article: no more publish-alongside-and-replace dance for compile-time reasons, and no need for a dedicated gateway service to contain the restart blast radius. Check the OpenAPI 3.1 limitations first, remember that XSD and old dialects keep the old path, and measure your own before and after.
+DataPower v11 ships a new JSON Schema compiler for JSON Schema 2020-12, and it is selected by the API definition rather than by gateway configuration: `openapi: 3.1.0` plus `jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema`. On our API the compile went from 30 minutes to 600 ms, which retires both workarounds from the earlier article: no more publish-alongside-and-replace dance for compile-time reasons, and no need for a dedicated gateway service to contain the restart blast radius. Check the OpenAPI 3.1 limitations first, remember that XSD and old dialects keep the old path, and measure your own before and after.
 
 ## References
 
-* [OpenAPI 3.1 support in IBM API Connect](https://www.ibm.com/docs/en/api-connect/software/12.1.1?topic=cli-openapi-31-support-in-api-connect) — gateway support, the `jsonSchemaDialect` property, and the full limitations list. Note its instruction to use `http://` in the dialect URL: we found that `https://` works, and the docs' warning about `https://` failing validation does not hold.
+* [OpenAPI 3.1 support in IBM API Connect](https://www.ibm.com/docs/en/api-connect/software/12.1.1?topic=cli-openapi-31-support-in-api-connect) — gateway support, the `jsonSchemaDialect` property, and the full limitations list.
 * [Publishing an API with a 15-minute schema compile]({% post_url 2026-12-05-apic-large-schema-replace-migration %}) — the earlier article with the two workarounds this post retires.
-* [JSON Schema 2020-12](https://json-schema.org/draft/2020-12/schema) — the specification the new dialect aligns to, and the source of the canonical `https://` dialect URI.
+* [JSON Schema 2020-12](https://json-schema.org/draft/2020-12/schema) — the specification the new dialect aligns to.
 
 ## Related posts
 
