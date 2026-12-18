@@ -57,7 +57,7 @@ In the GatewayScript you'll see several "console.alert". Those result in log ent
 
 ## Use the asset
 
-You can run the asset from inside the Assembly Designer editor. Click the "run" button and and republish the product. Once done, scroll down and select the "post" api operation. Scroll further down and in "uidpw" you fill in DB2 userID and password. Note that it has to be in JSON format (as in your service credentials). Here is an example with mine: {"userid":"bluadmin", "password":"OTgxM2Y45TA4ZmWk"} And below that you have to fill in your SQL Statement. As an example I used: select * from lf.post;   (dont forget the semicolon at the end).
+You can run the asset from inside the Assembly Designer editor. Click the "run" button and and republish the product. Once done, scroll down and select the "post" api operation. Scroll further down and in "uidpw" you fill in DB2 userID and password. Note that it has to be in JSON format (as in your service credentials). Here is an example: {"userid":"<userid>", "password":"<password>"} And below that you have to fill in your SQL Statement. As an example I used: select * from lf.post;   (dont forget the semicolon at the end).
 
 ## Next step for this asset
 

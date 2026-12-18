@@ -25,8 +25,8 @@ curl -X POST \
 "realm": "consumer:<provider org name or ID>:<catalog name or id>/<identity provider>",
 "username": "<user>",
 "password": "<password>",
-"client_id": "819a8de7-7204-4adb-918f-391ba39d29d0",
-"client_secret": "8dad5699-acbf-40ab-85c1-48361981bc75",
+"client_id": "<client_id>",
+"client_secret": "<client_secret>",
 "grant_type": "password"
 }'  -kv
 

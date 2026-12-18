@@ -22,13 +22,13 @@ The following is taken from [https://github.com/ibm-apiconnect/charts/blob/devel
   # - `method`: The name of the hashing algorithm used to hash `password`. Valid options: md5, sha256. Optional; ignored when `password-hashed` is defined. (Default: md5)
   #
   # The following examples create Secrets with different values, but result in an admin user with the same credentials (and the same password hash)
-  #   kubectl create secret generic admin-credentials --from-literal=password=helloworld --from-literal=salt=12345678 --from-literal=method=md5
-  #   kubectl create secret generic admin-credentials --from-literal=password=helloworld
-  #   kubectl create secret generic admin-credentials --from-literal=password-hashed='$1$12345678$8.nskQfP4gQ8tk5xw6Wa8/'
+  #   kubectl create secret generic admin-credentials --from-literal=password=<password> --from-literal=salt=12345678 --from-literal=method=md5
+  #   kubectl create secret generic admin-credentials --from-literal=password=<password>
+  #   kubectl create secret generic admin-credentials --from-literal=password-hashed='<password-hash>'
   #
   # These two examples also result in Secrets with different values but identical admin credentials
-  #   kubectl create secret generic admin-credentials --from-literal=password=hunter2 --from-literal=salt=NaCl --from-literal=method=sha256
-  #   kubectl create secret generic admin-credentials --from-literal=password-hashed='$5$NaCl$aOrRVimQNvZ2ZLjnAyMvT3WgaUEXoWgwkgyBrhwIg04'
+  #   kubectl create secret generic admin-credentials --from-literal=password=<password> --from-literal=salt=NaCl --from-literal=method=sha256
+  #   kubectl create secret generic admin-credentials --from-literal=password-hashed='<password-hash>'
   #
   # Notice that, when setting `password-hashed`, the value must be surrounded by single-quotes
   #

@@ -71,7 +71,7 @@ apic-lte-lur                    Up 4 days
 - Platform API url: https://localhost:2000
 - Admin user: username=admin, password=7iron-hide
 - 'localtest' org owner: username=shavon, password=7iron-hide
-- 'localtest' org sandbox test app credentials client id: 5012407a4dfc0552d2808f86110c969d , client secret: 4801972213b8b28ebb4b7d7c3fcaaff9
+- 'localtest' org sandbox test app credentials client id: <client id> , client secret: <client secret>
 - Datapower API Gateway API base url: https://localhost:9444/localtest/sandbox/
 ```
 

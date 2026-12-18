@@ -22,8 +22,8 @@ porg=ads
 realm=provider/default-idp-2
 platform_api_url=platform-api-cp4i.mycluster.eu-gb.containers.appdomain.cloud
 gwsname=api-gateway-service2 # name not title of the gatewaysevice that you want to move all APIs in the porg to. this needs pre adding to the catalogs
-clientsecret=d37729d0-6d48-4f94-8383-2bcfbdb92a53 # To get this please create a new registration object
-clientid=968f1911-9025-4d28-9b13-8c73e20d5767  # To get this please create a new registration object
+clientsecret=<clientsecret> # To get this please create a new registration object
+clientid=<clientid>  # To get this please create a new registration object
 
 echo "-------------------"
 echo " GetToken"
