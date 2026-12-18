@@ -4,7 +4,7 @@ date: 2026-12-29 00:00:00
 categories: APIConnect
 title: "30 minutes to 600ms: the DataPower v11 JSON Schema compiler, and the line that switches it on"
 author: ["ChrisPhillips", "AdityaPhatak"]
-description: "DataPower v11 ships a new JSON Schema compiler, and on an API whose schemas took 30 minutes to compile we measured the new compiler at 600 milliseconds. That removes the publish outage and the restart penalty in one move. It is switched on by the API definition rather than by gateway configuration: move the API to OpenAPI 3.1 and set jsonSchemaDialect to the JSON Schema 2020-12 URI."
+description: "DataPower v11 ships a new JSON Schema compiler, and on an API whose schemas took 30 minutes to compile we measured the new compiler at 600 milliseconds. That removes the publish outage and the restart penalty in one move. It is switched on by the API definition rather than by gateway configuration: move the API to OpenAPI 3.1 and set jsonSchemaDialect to newer drafts."
 tags: [APIConnect, DataPower, DataPowerv11, OpenAPI, OpenAPI31, JSONSchema, Schema, Validate, Performance, DR]
 draft: true
 sitemap: false
@@ -32,16 +32,16 @@ Both workarounds exist only because the compile is slow. Make the compile fast a
 
 ## The new compiler
 
-DataPower v11 includes a new compiler for JSON Schema 2020-12. Two things about how you get it are worth being clear about:
+DataPower v11 includes a new compiler for JSON Schema 6,7,2019-09 and 2020-12. Two things about how you get it are worth being clear about:
 
 1. It is not a gateway configuration setting. There is no box to tick in the domain config and no knob in the API Connect CRs. The compiler is selected by the API definition itself.
-2. It applies to JSON Schema 2020-12. Schemas in the older dialects — the draft 4 world that OpenAPI 3.0 uses — keep the old compile path. You do not get the new compiler by upgrading the gateway alone; you get it by moving the API to OpenAPI 3.1 with the right schema dialect.
+2. It applies to newer JSON Schema drafts 6,7,2019-09 and 2020-12 . Schemas in the older dialects — the draft 4 world that OpenAPI 3.0 uses — keep the old compile path. You do not get the new compiler by upgrading the gateway alone; you get it by moving the API to OpenAPI 3.1 with the right schema dialect.
 
 That second point is why this article exists. The switch is one line in the OpenAPI document.
 
 ## The line that switches it on
 
-The API needs to be OpenAPI 3.1, and it needs the `jsonSchemaDialect` property set to the JSON Schema 2020-12 URI, at the top level of the document:
+The API needs to be OpenAPI 3.1, and it needs the `jsonSchemaDialect` property set to the any of the new JSON Schema drafts, at the top level of the document:
 
 ```yaml
 openapi: 3.1.0
