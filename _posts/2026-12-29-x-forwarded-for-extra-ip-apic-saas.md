@@ -2,7 +2,7 @@
 layout: post
 date: 2026-12-29 00:00:00
 categories: APIConnect
-title: "QuickNote: the extra IP in X-Forwarded-For isn't a problem, it's the standard working"
+title: "QuickNote: the extra IP in X-Forwarded-For through APIC on SaaS isn't a problem, it's the standard working"
 author: ["ChrisPhillips", "RickyMoorhouse"]
 description: "A call goes through the API Connect SaaS free trial to a backend, and an unfamiliar IP turns up appended to X-Forwarded-For — so the backend denies it. That's not a fault: every proxy in the path appends an IP to the list, because that is how the header is defined. The real issue is the backend treating the header as a single client address instead of a chain of custody."
 tags: [APIConnect, APIC, SaaS, X-Forwarded-For, HTTP, Security, Troubleshooting]
@@ -11,9 +11,7 @@ sitemap: false
 scheduled: 2026-12-29
 ---
 
-A question came through that goes like this:
-
-> There is an extra IP getting appended at the backend in X-Forwarded-For. When the call is going through APIC SaaS free trial to the backend, an extra IP is getting appended which is unfamiliar to the IBM instance and the backend system is also denying on it.
+A question came through from someone routing calls through the API Connect SaaS free trial: their backend was seeing an IP appended to `X-Forwarded-For` that it didn't recognise — one that didn't belong to the IBM instance either — and the backend was denying the call because of it.
 
 There's a short answer and a useful answer. The short answer: every element in the network path that proxies the request will add an IP to that list — it's how the standard works. Usually when I see questions like this, it's because the header is being misunderstood, misused, or both.
 
