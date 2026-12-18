@@ -109,7 +109,6 @@ You do not have to convert everything at once. A Product can contain any combina
 |---|---|---|
 | DataPower API Gateway | Yes | JSON Schema 2020-12 via `jsonSchemaDialect`. Honoured automatically. |
 | DataPower Gateway (v5 compatible) | No | No OpenAPI 3.1 support at all. |
-| DataPower Nano Gateway | Partial | Publishes OpenAPI 3.1 APIs with JSON Schema 2020-12, but the `jsonSchemaDialect` property itself is not supported, and `$dynamicAnchor` and `$dynamicRef` are not supported. Only the API key security scheme is supported. |
 
 The v5 compatible line matters: if you are still publishing to a v5 compatible gateway, this whole article does not apply to you, because the OpenAPI 3.1 document will not publish there in the first place.
 
