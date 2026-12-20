@@ -6,9 +6,6 @@ title: "QuickNote: a page of publish errors, and the setting that wasn't the pro
 author: ["ChrisPhillips", "RickyMoorhouse", "IBMBob"]
 description: "We imported the Nano Gateway RateLimit sample on API Connect 12.1.1.4, hit Publish, and got a page of errors. The common thread looked like customPolicySchema_validation, which turned out to be a catalog setting rather than a policy. A quick note on reading publish errors all the way to the end."
 tags: [APIConnect, NanoGateway, APIStudio, RateLimit, Troubleshooting]
-draft: true
-sitemap: false
-scheduled: 2026-12-20
 ---
 
 We have been working through my Nano Gateway policy samples on an API Connect 12.1.1.4 stack. We imported the RateLimit sample project, hit Publish, and got a page of errors back.
