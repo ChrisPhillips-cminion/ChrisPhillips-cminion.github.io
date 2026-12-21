@@ -6,9 +6,6 @@ title: "Load balancing, retry and circuit breaking in API Studio for the DataPow
 author: ["ChrisPhillips", "IBMBob"]
 description: "Worked examples of the DataPower Nano Gateway LoadBalancer, Retry and EnforceCircuitBreaker policies in IBM API Studio, with the code view YAML and the real response: round robin, weighted random, a retry that hides a failure, a retry that gives up and a circuit that opens."
 tags: [APIConnect, NanoGateway, DataPower, APIStudio, LoadBalancer, Retry, CircuitBreaker]
-draft: true
-sitemap: false
-scheduled: 2026-12-21
 ---
 
 `LoadBalancer`, `Retry` and `EnforceCircuitBreaker` deal with a backend that misbehaves. This post runs each against a real gateway, with the YAML from API Studio code view and the response that came back.
