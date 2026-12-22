@@ -6,9 +6,6 @@ title: "CORS, CountLimit, Cache and SQLInjectionFilter in API Studio for the Dat
 author: ["ChrisPhillips", "IBMBob"]
 description: "Worked examples of the DataPower Nano Gateway CORS, CountLimit, Cache and SQLInjectionFilter policies in IBM API Studio, with the code view YAML and the real responses, including the places where the gateway did not do what I expected."
 tags: [APIConnect, NanoGateway, DataPower, APIStudio, CORS, CountLimit, Cache, SQLInjection]
-draft: true
-sitemap: false
-scheduled: 2026-12-22
 ---
 
 CORS, CountLimit, Cache and SQLInjectionFilter each decide something before the backend sees the call. I ran each one against a real gateway and recorded what came back. Three of the results surprised me.
