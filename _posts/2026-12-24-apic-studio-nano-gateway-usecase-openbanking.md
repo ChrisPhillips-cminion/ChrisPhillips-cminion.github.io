@@ -6,9 +6,6 @@ title: "EXAMPLE USECASE API: A PSD2-style open banking API on the DataPower Nano
 author: ["ChrisPhillips", "IBMBob"]
 description: "An open banking account information API built from DataPower Nano Gateway policies in IBM API Studio: strict CORS, Block rules, consent and scope guards, a Lua consent expiry check, query validation, a page size clamp and a conditional rate limit. Run against a live gateway, with 78 assertions passing."
 tags: [APIConnect, NanoGateway, DataPower, APIStudio, Banking, OpenBanking, PSD2, CORS, Block, ValidateAPISpecification]
-draft: true
-sitemap: false
-scheduled: 2026-12-24
 ---
 
 In open banking the account system knows nothing about consent. A third-party provider asks for a balance, and something has to check the customer agreed. `bank-openbanking` is a PSD2-style account information API where the Nano Gateway is that something.
