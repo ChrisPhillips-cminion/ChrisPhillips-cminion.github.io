@@ -6,9 +6,6 @@ title: "EXAMPLE USECASE API: Card authorisation on the DataPower Nano Gateway: L
 author: ["ChrisPhillips", "IBMBob"]
 description: "I published bank-cardfraud to the Nano Gateway, ran 65 assertions, and 27 of them failed. The build answering the requests was a stale debug revision, and underneath it sat a real defect. An engine 500 arrives as CustomError, which the Retry policy and the Try policy both ignored, so the stand-in was unreachable. The fix is in the source and has not been re-run live."
 tags: [APIConnect, NanoGateway, DataPower, APIStudio, Banking, Cards, Fraud, Lua, RateLimit, Retry, Redact]
-draft: true
-sitemap: false
-scheduled: 2026-12-25
 ---
 
 A card authorisation API has to decline anything that looks like fraud and approve what it can when the authorisation engine is down. `bank-cardfraud` is one `POST /authorisations` operation that does both on the Nano Gateway.
