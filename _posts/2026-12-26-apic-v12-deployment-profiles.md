@@ -6,9 +6,6 @@ title: "API Connect v12 deployment profiles: every profile for every component, 
 author: ["ChrisPhillips", "IBMBob"]
 description: "API Connect v12 ships 33 deployment profiles across eight components, and the name carries most of the answer: `n3xc2.m16` is three replicas, two cores and 16 GB per worker node. The traps are what the name hides, like `n2xc4.m6` on the webMethods gateway still needing three worker nodes, and the `c1` Analytics profiles that don't collect analytics data."
 tags: [APIConnect, APIConnectv12, DeploymentProfiles, Sizing, HA, OpenShift, Kubernetes, DataPower, NanoGateway, webMethods, DeveloperPortal, CMSPortal, FederatedAPIManagement]
-draft: true
-sitemap: false
-scheduled: 2026-12-26
 ---
 
 In API Connect v12 you don't size a deployment by hand-editing container resources. Every component is deployed with a named profile, set in one field: `spec.profile` in the component's custom resource. The profile sets the default replica count and the CPU and memory requests and limits for every container, plus the PVC sizes.
