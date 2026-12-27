@@ -6,9 +6,6 @@ title: "FIO storage testing in OpenShift: a ConfigMap, a PVC and an indexed Job"
 author: ["ChrisPhillips", "IBMBob"]
 description: "One IOPS figure tells you nothing about how many clients produced it, and an immutable worker gives you nowhere to run fio. A ConfigMap, a PVC from the class under test and an indexed Job pull IOPS, bandwidth and p99 out of a pod."
 tags: [OpenShift, Kubernetes, fio, Storage, Benchmarking, PVC, CSI, ConfigMap, Jobs]
-draft: true
-sitemap: false
-scheduled: 2026-12-27
 ---
 
 A storage class arrives with one IOPS number and no note of how many clients were behind it. If your workers run an immutable OS there is no mount point to SSH into and no fio to run either.
