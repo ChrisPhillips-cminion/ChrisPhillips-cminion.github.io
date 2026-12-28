@@ -6,9 +6,6 @@ title: "Read-only users in OpenShift: htpasswd, a tailored ClusterRole, and proo
 author: ["ChrisPhillips"]
 description: "How to give app support teams look-but-don't-touch access to an OpenShift cluster: the quick cluster-reader way, a tailored app-support ClusterRole bound to a group, creating the user in an htpasswd identity provider without wiping out existing users, and a verification script that proves exactly what the user can and cannot do."
 tags: [OpenShift, OCP, RBAC, Security, htpasswd, ClusterRole, oc, authentication]
-draft: true
-sitemap: false
-scheduled: 2026-12-28
 ---
 
 You've got an app support team that needs to *look* at your OpenShift cluster: check pod status, tail logs, see what routes point where, read events when something's misbehaving. What they absolutely must not do is create, delete, `exec` into anything, or read your Secrets. You need a read-only user, and — more importantly — you need to be able to *prove* to yourself (and to whoever signs off the access) that the user really is read-only.
