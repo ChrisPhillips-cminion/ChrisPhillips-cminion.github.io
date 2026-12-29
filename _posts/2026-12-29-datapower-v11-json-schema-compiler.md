@@ -6,9 +6,6 @@ title: "30 minutes to 600ms: the DataPower v11 JSON Schema compiler, and the lin
 author: ["ChrisPhillips", "AdityaPhatak"]
 description: "DataPower v11 ships a new JSON Schema compiler, and on an API whose schemas took 30 minutes to compile we measured the new compiler at 600 milliseconds. That removes the publish outage and the restart penalty in one move. It is switched on by the API definition rather than by gateway configuration: move the API to OpenAPI 3.1 and set jsonSchemaDialect to the JSON Schema 2020-12 URI."
 tags: [APIConnect, DataPower, DataPowerv11, OpenAPI, OpenAPI31, JSONSchema, Schema, Validate, Performance, DR]
-draft: true
-sitemap: false
-scheduled: 2026-12-29
 ---
 
 In [Publishing an API with a 15-minute schema compile]({% post_url 2026-12-05-apic-large-schema-replace-migration %}) we described living with an API whose schemas take so long to compile on DataPower that publishing costs you an outage, and a pod restart costs you another one. That article ended with two workarounds: publish alongside and cut over with `products:replace`, and give the API its own gateway service so the blast radius stays small.
